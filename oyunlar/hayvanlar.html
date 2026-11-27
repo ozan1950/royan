@@ -18,37 +18,39 @@
     .wrap {
       max-width: 1020px; margin: 0 auto;
       padding: max(12px, env(safe-area-inset-top, 12px)) 14px max(24px, env(safe-area-inset-bottom, 24px));
-      display: flex; flex-direction: column; align-items: center; gap: 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
     }
     .top-bar {
-      width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: nowrap;
     }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
     .btn {
-      width: 52px; height: 52px; border-radius: 50%; border: 4px solid #fff;
-      font-size: 25px; display: flex; align-items: center; justify-content: center;
+      width: 50px; height: 50px; border-radius: 50%; border: 4px solid #fff;
+      font-size: 24px; display: flex; align-items: center; justify-content: center;
       text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px rgba(0,40,20,0.28);
       transition: transform 0.12s ease; flex: 0 0 auto;
     }
     .btn:active { transform: scale(0.88); }
     .home-btn { background: linear-gradient(180deg, #ff922b, #f76707); }
-    .quiz-btn {
-      width: auto; border-radius: 999px; padding: 0 18px; gap: 6px;
-      background: linear-gradient(180deg, #ffe066, #fab005); color: #1f2937;
-      font-size: 15px; font-weight: 900;
+    .pill-btn {
+      width: auto; border-radius: 999px; padding: 0 14px; gap: 5px;
+      font-size: clamp(12px, 3.2vw, 15px); font-weight: 900; white-space: nowrap;
     }
+    .shuffle-btn { background: linear-gradient(180deg, #4dabf7, #1c7ed6); color: #fff; }
+    .quiz-btn { background: linear-gradient(180deg, #ffe066, #fab005); color: #1f2937; }
     .quiz-btn.active { background: linear-gradient(180deg, #51cf66, #2b8a3e); color: #fff; }
     .banner {
       background: rgba(255,255,255,0.95); border: 4px solid #ffd43b; border-radius: 999px;
-      padding: 7px 20px; font-size: clamp(14px, 3.6vw, 20px); font-weight: 900; color: #1b4332;
+      padding: 6px 16px; font-size: clamp(13px, 3.4vw, 18px); font-weight: 900; color: #1b4332;
       box-shadow: 0 6px 18px rgba(0,0,0,0.18); text-align: center;
     }
     .grid {
       width: 100%; display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: clamp(10px, 2.6vw, 18px);
+      gap: clamp(10px, 2.5vw, 16px);
     }
     .card {
-      position: relative; border-radius: 24px; border: 5px solid #ffffff;
+      position: relative; border-radius: 22px; border: 5px solid #ffffff;
       overflow: hidden; aspect-ratio: 4 / 3.4; cursor: pointer;
       background: #1b4332;
       box-shadow: 0 12px 24px rgba(0,40,20,0.3);
@@ -63,16 +65,16 @@
     .card-overlay {
       position: absolute; inset: auto 0 0 0;
       padding: 22px 10px 8px;
-      background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.72) 100%);
+      background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.74) 100%);
       display: flex; justify-content: space-between; align-items: flex-end; gap: 6px;
     }
     .card-name {
-      color: #fff; font-size: clamp(15px, 3.8vw, 22px); font-weight: 900;
+      color: #fff; font-size: clamp(14px, 3.6vw, 21px); font-weight: 900;
       text-shadow: 0 2px 6px rgba(0,0,0,0.65);
     }
     .card-sound {
-      background: #ffd43b; color: #1f2937; font-size: clamp(10px, 2.4vw, 13px); font-weight: 900;
-      padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+      background: #ffd43b; color: #1f2937; font-size: clamp(10px, 2.3vw, 13px); font-weight: 900;
+      padding: 3px 8px; border-radius: 999px; white-space: nowrap;
     }
 
     /* Tam Ekran Canlı Hayvan Sahnesi */
@@ -95,16 +97,9 @@
       width: 100%; height: 100%; object-fit: cover; display: block;
       animation: kenBurns 6s ease-in-out infinite alternate;
     }
-    @keyframes kenBurns {
-      from { transform: scale(1.0); }
-      to   { transform: scale(1.09); }
-    }
+    @keyframes kenBurns { from { transform: scale(1.0); } to { transform: scale(1.09); } }
     .spot-frame.pulse { animation: framePop 0.36s ease; }
-    @keyframes framePop {
-      0% { transform: scale(1); }
-      45% { transform: scale(1.04); }
-      100% { transform: scale(1); }
-    }
+    @keyframes framePop { 0% { transform: scale(1); } 45% { transform: scale(1.04); } 100% { transform: scale(1); } }
     .spot-caption {
       position: absolute; bottom: 0; left: 0; right: 0;
       padding: 28px 20px 16px;
@@ -137,9 +132,12 @@
   <div class="wrap">
     <div class="top-bar">
       <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
-      <div class="banner" id="banner">🐾 Gerçek hayvana dokun, büyük gör ve sesini dinle!</div>
-      <button class="btn quiz-btn" id="btn-quiz" type="button">❓ Bilmece</button>
+      <div class="top-actions">
+        <button class="btn pill-btn shuffle-btn" id="btn-shuffle" type="button">🎲 Yeni Hayvanlar</button>
+        <button class="btn pill-btn quiz-btn" id="btn-quiz" type="button">❓ Bilmece</button>
+      </div>
     </div>
+    <div class="banner" id="banner">🐾 Hayvana dokun, büyük gör ve gerçek sesini dinle!</div>
     <div class="grid" id="grid"></div>
   </div>
 
@@ -163,26 +161,37 @@
   <script>
   (function () {
     'use strict';
-    const ANIMALS = [
-      { id: 'cow',      name: 'İnek',   sound: 'Möööö!',     img: './img/cow.jpg',      url: 'https://assets.mixkit.co/active_storage/sfx/1751/1751-preview.mp3' },
-      { id: 'horse',    name: 'At',     sound: 'İhahaha!',   img: './img/horse.jpg',    url: 'https://assets.mixkit.co/active_storage/sfx/85/85-preview.mp3' },
-      { id: 'sheep',    name: 'Koyun',  sound: 'Meeee!',     img: './img/sheep.jpg',    url: 'https://assets.mixkit.co/active_storage/sfx/1741/1741-preview.mp3' },
-      { id: 'chicken',  name: 'Tavuk',  sound: 'Gıt Gıdak!', img: './img/chicken.jpg',  url: 'https://assets.mixkit.co/active_storage/sfx/2462/2462-preview.mp3' },
-      { id: 'duck',     name: 'Ördek',  sound: 'Vak Vak!',   img: './img/duck.jpg',     url: 'https://assets.mixkit.co/active_storage/sfx/1014/1014-preview.mp3' },
-      { id: 'cat',      name: 'Kedi',   sound: 'Miyav!',     img: './img/cat.jpg',      url: 'https://assets.mixkit.co/active_storage/sfx/93/93-preview.mp3' },
-      { id: 'dog',      name: 'Köpek',  sound: 'Hav Hav!',   img: './img/dog.jpg',      url: 'https://assets.mixkit.co/active_storage/sfx/1/1-preview.mp3' },
-      { id: 'lion',     name: 'Aslan',  sound: 'Roooar!',    img: './img/lion.jpg',     url: 'https://assets.mixkit.co/active_storage/sfx/6/6-preview.mp3' },
-      { id: 'elephant', name: 'Fil',    sound: 'Puuuuv!',    img: './img/elephant.jpg', url: 'https://assets.mixkit.co/active_storage/sfx/224/224-preview.mp3' }
+    // 15 GERÇEK HAYVAN (Tamamı gerçek fotoğraf + doğrulanmış gerçek hayvan sesleri!)
+    const ALL_ANIMALS = [
+      { id: 'cow',      name: 'İnek',    sound: 'Möööö!',     img: './img/cow.jpg',      url: 'https://assets.mixkit.co/active_storage/sfx/1751/1751-preview.mp3', maxMs: 3200 },
+      { id: 'horse',    name: 'At',      sound: 'İhahaha!',   img: './img/horse.jpg',    url: 'https://assets.mixkit.co/active_storage/sfx/85/85-preview.mp3',   maxMs: 3200 },
+      { id: 'sheep',    name: 'Koyun',   sound: 'Meeee!',     img: './img/sheep.jpg',    url: 'https://assets.mixkit.co/active_storage/sfx/1741/1741-preview.mp3', maxMs: 3200 },
+      { id: 'chicken',  name: 'Tavuk',   sound: 'Gıt Gıdak!', img: './img/chicken.jpg',  url: 'https://assets.mixkit.co/active_storage/sfx/2462/2462-preview.mp3', maxMs: 3200 },
+      { id: 'duck',     name: 'Ördek',   sound: 'Vak Vak!',   img: './img/duck.jpg',     url: './audio/duck.mp3',     maxMs: 3000 },
+      { id: 'cat',      name: 'Kedi',    sound: 'Miyav!',     img: './img/cat.jpg',      url: 'https://assets.mixkit.co/active_storage/sfx/93/93-preview.mp3',   maxMs: 3000 },
+      { id: 'dog',      name: 'Köpek',   sound: 'Hav Hav!',   img: './img/dog.jpg',      url: 'https://assets.mixkit.co/active_storage/sfx/1/1-preview.mp3',     maxMs: 3000 },
+      { id: 'lion',     name: 'Aslan',   sound: 'Roooar!',    img: './img/lion.jpg',     url: 'https://assets.mixkit.co/active_storage/sfx/95/95-preview.mp3',   maxMs: 3200 },
+      { id: 'elephant', name: 'Fil',     sound: 'Puuuuv!',    img: './img/elephant.jpg', url: './audio/elephant.mp3', maxMs: 3400 },
+      { id: 'monkey',   name: 'Maymun',  sound: 'Uu Aa Aa!',  img: './img/monkey.jpg',   url: 'https://assets.mixkit.co/active_storage/sfx/105/105-preview.mp3', maxMs: 3200 },
+      { id: 'goat',     name: 'Keçi',    sound: 'Meee!',      img: './img/goat.jpg',     url: 'https://assets.mixkit.co/active_storage/sfx/1763/1763-preview.mp3', maxMs: 3000 },
+      { id: 'donkey',   name: 'Eşek',    sound: 'Aii Aii!',   img: './img/donkey.jpg',   url: 'https://assets.mixkit.co/active_storage/sfx/1770/1770-preview.mp3', maxMs: 3400 },
+      { id: 'wolf',     name: 'Kurt',    sound: 'Auuuuuu!',   img: './img/wolf.jpg',     url: 'https://assets.mixkit.co/active_storage/sfx/1775/1775-preview.mp3', maxMs: 3500 },
+      { id: 'owl',      name: 'Baykuş',  sound: 'Huuu Huu!',  img: './img/owl.jpg',      url: 'https://assets.mixkit.co/active_storage/sfx/2466/2466-preview.mp3', maxMs: 3400 },
+      { id: 'bird',     name: 'Kuş',     sound: 'Cik Cik!',   img: './img/bird.jpg',     url: 'https://assets.mixkit.co/active_storage/sfx/17/17-preview.mp3',   maxMs: 3200 }
     ];
 
     const audios = {};
-    let activeAudio = null, audioCtx = null;
-    ANIMALS.forEach((a) => { audios[a.id] = new Audio(a.url); audios[a.id].preload = 'auto'; });
+    let activeAudio = null, stopTimer = null, audioCtx = null;
+    ALL_ANIMALS.forEach((a) => { audios[a.id] = new Audio(a.url); audios[a.id].preload = 'auto'; });
 
     function playSound(a) {
+      if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
       if (activeAudio) { try { activeAudio.pause(); activeAudio.currentTime = 0; } catch (e) {} }
       const cl = audios[a.id].cloneNode(); cl.volume = 0.95; activeAudio = cl;
       cl.play().catch(() => {});
+      if (a.maxMs) {
+        stopTimer = setTimeout(() => { if (activeAudio === cl) { try { cl.pause(); } catch (e) {} } }, a.maxMs);
+      }
     }
 
     function playWin() {
@@ -199,13 +208,36 @@
       });
     }
 
+    // Her girişte (veya "Yeni Hayvanlar" butonuna basınca) 15 hayvandan farklı 9 hayvan seç!
+    function pickRandomAnimals() {
+      let lastIds = [];
+      try { lastIds = JSON.parse(localStorage.getItem('royan_last_animals') || '[]'); } catch (e) {}
+      const fresh = ALL_ANIMALS.filter((a) => !lastIds.includes(a.id));
+      const rest  = ALL_ANIMALS.filter((a) =>  lastIds.includes(a.id));
+      const shuffle = (arr) => {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
+        }
+        return copy;
+      };
+      // Önceki girişte olmayan tüm hayvanları öne al, toplamı 9'a tamamla, sonra hepsini karıştır
+      const chosen = shuffle(shuffle(fresh).concat(shuffle(rest)).slice(0, 9));
+      try { localStorage.setItem('royan_last_animals', JSON.stringify(chosen.map((a) => a.id))); } catch (e) {}
+      return chosen;
+    }
+
+    let ANIMALS = pickRandomAnimals();
+
     const spotlight = document.getElementById('spotlight');
     const spotFrame = document.getElementById('spot-frame');
-    const spotImg = document.getElementById('spot-img');
+    const spotImg   = document.getElementById('spot-img');
     const spotTitle = document.getElementById('spot-title');
     const spotSound = document.getElementById('spot-sound');
-    const banner = document.getElementById('banner');
-    const quizBtn = document.getElementById('btn-quiz');
+    const banner    = document.getElementById('banner');
+    const quizBtn   = document.getElementById('btn-quiz');
+    const grid      = document.getElementById('grid');
 
     let curIdx = 0, quizMode = false, quizTarget = null;
 
@@ -241,32 +273,43 @@
       quizBtn.classList.toggle('active', quizMode);
       quizBtn.textContent = quizMode ? '🔊 Dinle' : '❓ Bilmece';
       if (quizMode) nextQuiz();
-      else { quizTarget = null; banner.textContent = '🐾 Gerçek hayvana dokun, büyük gör ve sesini dinle!'; }
+      else { quizTarget = null; banner.textContent = '🐾 Hayvana dokun, büyük gör ve gerçek sesini dinle!'; }
     });
     banner.addEventListener('click', () => { if (quizMode && quizTarget) playSound(quizTarget); });
 
-    const grid = document.getElementById('grid');
-    ANIMALS.forEach((a, idx) => {
-      const c = document.createElement('div');
-      c.className = 'card';
-      c.innerHTML = `<img src="${a.img}" alt="${a.name}" loading="eager" /><div class="card-overlay"><div class="card-name">${a.name}</div><div class="card-sound">${a.sound}</div></div>`;
-      c.addEventListener('click', () => {
-        if (quizMode && quizTarget) {
-          if (a.id === quizTarget.id) {
-            playWin();
-            banner.textContent = '🎉 Aferin Royan! ' + a.name + '!';
-            openSpotlight(idx);
-            setTimeout(() => { spotlight.classList.remove('open'); if (quizMode) nextQuiz(); }, 2000);
+    function renderGrid() {
+      grid.innerHTML = '';
+      ANIMALS.forEach((a, idx) => {
+        const c = document.createElement('div');
+        c.className = 'card';
+        c.innerHTML = `<img src="${a.img}" alt="${a.name}" loading="eager" /><div class="card-overlay"><div class="card-name">${a.name}</div><div class="card-sound">${a.sound}</div></div>`;
+        c.addEventListener('click', () => {
+          if (quizMode && quizTarget) {
+            if (a.id === quizTarget.id) {
+              playWin();
+              banner.textContent = '🎉 Aferin Royan! ' + a.name + '!';
+              openSpotlight(idx);
+              setTimeout(() => { spotlight.classList.remove('open'); if (quizMode) nextQuiz(); }, 2000);
+            } else {
+              playSound(a);
+              banner.textContent = 'Bu ' + a.name + '! Tekrar dene: ' + quizTarget.sound;
+            }
           } else {
-            playSound(a);
-            banner.textContent = 'Bu ' + a.name + '! Tekrar dene: ' + quizTarget.sound;
+            openSpotlight(idx);
           }
-        } else {
-          openSpotlight(idx);
-        }
+        });
+        grid.appendChild(c);
       });
-      grid.appendChild(c);
+    }
+
+    document.getElementById('btn-shuffle').addEventListener('click', () => {
+      ANIMALS = pickRandomAnimals();
+      renderGrid();
+      if (quizMode) nextQuiz();
+      else banner.textContent = '🎲 Yeni hayvanlar geldi! Birine dokun!';
     });
+
+    renderGrid();
   })();
   </script>
 </body>

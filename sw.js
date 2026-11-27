@@ -1,4 +1,4 @@
-const CACHE_NAME = 'royan-oyun-alani-v20';
+const CACHE_NAME = 'royan-oyun-alani-v21';
 const CORE_ASSETS = [
   './',
   './index.html',

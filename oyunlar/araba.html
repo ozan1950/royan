@@ -1092,7 +1092,7 @@
         horse:   'https://assets.mixkit.co/active_storage/sfx/85/85-preview.mp3',
         chicken: 'https://assets.mixkit.co/active_storage/sfx/2462/2462-preview.mp3',
         sheep:   'https://assets.mixkit.co/active_storage/sfx/1741/1741-preview.mp3',
-        duck:    'https://assets.mixkit.co/active_storage/sfx/1014/1014-preview.mp3'
+        duck:    './audio/duck.mp3'
       },
       animalAudios: {},
 
@@ -1120,6 +1120,9 @@
             const clip = baseAudio.cloneNode();
             clip.volume = 0.92;
             const p = clip.play();
+            if (type === 'duck') {
+              setTimeout(() => { try { clip.pause(); } catch (e) {} }, 2900);
+            }
             if (p && typeof p.catch === 'function') {
               p.catch(() => this.playAnimalFallback(type));
             }
