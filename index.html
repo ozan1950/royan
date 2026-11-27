@@ -1753,30 +1753,106 @@
 
     terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     terrainGeo.computeVertexNormals();
-    const terrainMesh = new THREE.Mesh(terrainGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+
+    // ULTRA GERÇEKÇİ PÜRÜZSÜZ ARAZİ (Düz üçgenler yok + prosedürel mikro doku!)
+    const gTexCanvas = document.createElement('canvas');
+    gTexCanvas.width = 256; gTexCanvas.height = 256;
+    const gCtx = gTexCanvas.getContext('2d');
+    gCtx.fillStyle = '#e8e8e8';
+    gCtx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 4200; i++) {
+      const gx = (i * 73) % 256;
+      const gy = (i * 137 + Math.floor(i / 256) * 29) % 256;
+      const shade = 212 + ((i * 31) % 40);
+      gCtx.fillStyle = `rgb(${shade},${shade},${shade})`;
+      gCtx.fillRect(gx, gy, 2 + (i % 3), 2 + ((i * 7) % 3));
+    }
+    const groundDetailTex = new THREE.CanvasTexture(gTexCanvas);
+    groundDetailTex.wrapS = THREE.RepeatWrapping;
+    groundDetailTex.wrapT = THREE.RepeatWrapping;
+    groundDetailTex.repeat.set(58, 44);
+    groundDetailTex.encoding = THREE.sRGBEncoding;
+
+    const terrainMesh = new THREE.Mesh(
+      terrainGeo,
+      new THREE.MeshPhongMaterial({
+        vertexColors: true,
+        map: groundDetailTex,
+        shininess: 10,
+        specular: 0x222628,
+        flatShading: false
+      })
+    );
     if (!isMobile) terrainMesh.receiveShadow = true;
     scene.add(terrainMesh);
 
-    // Animasyonlu Okyanus & Nehir Suyu (Mobilde 60 FPS için hafif dalga ağı)
-    const waterSegs = isMobile ? 22 : 44;
-    const waterGeo = new THREE.PlaneGeometry(1400, 1200, waterSegs, waterSegs);
+    // ULTRA GERÇEKÇİ GPU GLSL OKYANUS & NEHİR SU SHADER'I (Fresnel Yansıma + Güneş Parıltısı + 60 FPS!)
+    const waterGeo = new THREE.PlaneGeometry(1400, 1200, 32, 32);
     waterGeo.rotateX(-Math.PI / 2);
     waterGeo.translate(60, 0, 0);
-    const waterPos = waterGeo.attributes.position;
-    const waterOrigX = new Float32Array(waterPos.count);
-    const waterOrigZ = new Float32Array(waterPos.count);
-    for (let i = 0; i < waterPos.count; i++) {
-      waterOrigX[i] = waterPos.getX(i);
-      waterOrigZ[i] = waterPos.getZ(i);
-    }
 
-    const waterMesh = new THREE.Mesh(
-      waterGeo,
-      new THREE.MeshPhongMaterial({
-        color: 0x0099f0, emissive: 0x002d54, specular: 0xffffff,
-        shininess: 115, transparent: true, opacity: 0.88, flatShading: true
-      })
-    );
+    const waterUniforms = {
+      uTime: { value: 0 },
+      uSunDir: { value: new THREE.Vector3(0.52, 0.72, -0.45).normalize() },
+      uDeepColor: { value: new THREE.Color(0x00508a) },
+      uShallowColor: { value: new THREE.Color(0x00b4d8) },
+      uSkyColor: { value: new THREE.Color(0x8cdbff) },
+      uSunColor: { value: new THREE.Color(0xfff6cc) }
+    };
+
+    const waterMat = new THREE.ShaderMaterial({
+      uniforms: waterUniforms,
+      transparent: true,
+      vertexShader: `
+        uniform float uTime;
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          float w1 = sin(wp.x * 0.055 + uTime * 1.8) * 0.14;
+          float w2 = cos(wp.z * 0.048 + uTime * 1.45) * 0.12;
+          wp.y += w1 + w2;
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec3 uSunDir;
+        uniform vec3 uDeepColor;
+        uniform vec3 uShallowColor;
+        uniform vec3 uSkyColor;
+        uniform vec3 uSunColor;
+        varying vec3 vWorldPos;
+        void main() {
+          // Çok katmanlı GPU dalga normalleri (parlayan gerçekçi su yüzeyi)
+          float t = uTime;
+          float nx = cos(vWorldPos.x * 0.32 + t * 2.1) * 0.10 + cos((vWorldPos.x + vWorldPos.z) * 0.58 - t * 2.6) * 0.06;
+          float nz = sin(vWorldPos.z * 0.29 + t * 1.85) * 0.10 + sin((vWorldPos.x - vWorldPos.z) * 0.52 + t * 2.3) * 0.06;
+          vec3 N = normalize(vec3(nx, 1.0, nz));
+          vec3 V = normalize(cameraPosition - vWorldPos);
+
+          // Fresnel gökyüzü yansıması (uzaktan ayna gibi gökyüzünü yansıtır)
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+          float ripple = 0.5 + 0.5 * sin(vWorldPos.x * 0.16 + vWorldPos.z * 0.12 + t * 1.6);
+          vec3 waterCol = mix(uDeepColor, uShallowColor, 0.38 + ripple * 0.28);
+          vec3 col = mix(waterCol, uSkyColor, clamp(fresnel * 0.82, 0.08, 0.85));
+
+          // Güneşin su üzerindeki gerçekçi parıltısı (Specular glint)
+          vec3 H = normalize(uSunDir + V);
+          float spec = pow(max(dot(N, H), 0.0), 110.0);
+          float softSpec = pow(max(dot(N, H), 0.0), 18.0) * 0.22;
+          col += uSunColor * (spec * 1.35 + softSpec);
+
+          // Ufuk sis harmanı
+          float dist = length(cameraPosition - vWorldPos);
+          float fogF = smoothstep(380.0, 1080.0, dist);
+          col = mix(col, uSkyColor, fogF);
+
+          gl_FragColor = vec4(col, 0.89);
+        }
+      `
+    });
+    const waterMesh = new THREE.Mesh(waterGeo, waterMat);
     waterMesh.position.y = WATER_Y;
     scene.add(waterMesh);
 
@@ -1805,11 +1881,26 @@
     // =========================================================================
     // 6. KÖPRÜLER (NEHİR + BÜYÜK KÖY ASMA KÖPRÜSÜ), İSKELE, EĞİMLİ PLATFORMLAR VE YOLLAR
     // =========================================================================
-    const woodMat = new THREE.MeshLambertMaterial({ color: 0xb56c35, flatShading: true });
-    const railMat = new THREE.MeshLambertMaterial({ color: 0xe6954c, flatShading: true });
-    const postMat = new THREE.MeshLambertMaterial({ color: 0xff595e, flatShading: true });
-    const bridgeRedMat = new THREE.MeshLambertMaterial({ color: 0xe03131, flatShading: true });
-    const bridgeRoadMat = new THREE.MeshLambertMaterial({ color: 0x525b69, flatShading: true });
+    // Gerçekçi Ahşap Dokusu (Köprüler & İskele)
+    const woodCanvas = document.createElement('canvas');
+    woodCanvas.width = 128; woodCanvas.height = 128;
+    const wCtx = woodCanvas.getContext('2d');
+    wCtx.fillStyle = '#9e5d2d'; wCtx.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 40; i++) {
+      wCtx.fillStyle = i % 2 === 0 ? 'rgba(60,30,10,0.16)' : 'rgba(220,165,105,0.12)';
+      wCtx.fillRect(0, (i * 19) % 128, 128, 2 + (i % 3));
+    }
+    wCtx.fillStyle = 'rgba(40,18,6,0.35)';
+    wCtx.fillRect(0, 62, 128, 3);
+    const woodTex = new THREE.CanvasTexture(woodCanvas);
+    woodTex.wrapS = THREE.RepeatWrapping; woodTex.wrapT = THREE.RepeatWrapping;
+    woodTex.encoding = THREE.sRGBEncoding;
+
+    const woodMat = new THREE.MeshLambertMaterial({ map: woodTex });
+    const railMat = new THREE.MeshLambertMaterial({ color: 0xd9863e });
+    const postMat = new THREE.MeshLambertMaterial({ color: 0xe63946 });
+    const bridgeRedMat = new THREE.MeshPhongMaterial({ color: 0xd62828, shininess: 55 });
+    const bridgeRoadMat = new THREE.MeshLambertMaterial({ color: 0x3f4652 });
 
     // Nehir Köprüleri
     RIVER_BRIDGES.forEach((b) => {
@@ -2077,15 +2168,29 @@
       scene.add(g);
     });
 
-    // Asfalt Doku ve Yol Şeridi Oluşturucu (Ana Ada + Köprü Bağlantısı + Köy Yolu)
+    // Ultra Gerçekçi Grenli Asfalt Doku (Lastik izi + asfalt pütürü + net şeritler!)
     const roadTexCanvas = document.createElement('canvas');
-    roadTexCanvas.width = 128; roadTexCanvas.height = 128;
+    roadTexCanvas.width = 256; roadTexCanvas.height = 256;
     const rdCtx = roadTexCanvas.getContext('2d');
-    rdCtx.fillStyle = '#4f5866'; rdCtx.fillRect(0, 0, 128, 128);
-    rdCtx.fillStyle = '#ffffff'; rdCtx.fillRect(4, 0, 6, 128); rdCtx.fillRect(118, 0, 6, 128);
-    rdCtx.fillStyle = '#ffd43b'; rdCtx.fillRect(60, 14, 8, 58);
+    rdCtx.fillStyle = '#3b424d'; rdCtx.fillRect(0, 0, 256, 256);
+    // İnce asfalt tanecikleri
+    for (let i = 0; i < 3600; i++) {
+      const rx = (i * 53) % 256;
+      const ry = (i * 97 + Math.floor(i / 256) * 17) % 256;
+      const v = 46 + ((i * 29) % 34);
+      rdCtx.fillStyle = `rgb(${v},${v + 4},${v + 10})`;
+      rdCtx.fillRect(rx, ry, 2, 2);
+    }
+    // Şerit içi hafif lastik aşınma izleri
+    rdCtx.fillStyle = 'rgba(20,24,30,0.22)';
+    rdCtx.fillRect(46, 0, 28, 256);
+    rdCtx.fillRect(182, 0, 28, 256);
+    // Beyaz kenar çizgileri & kesikli sarı orta çizgi
+    rdCtx.fillStyle = '#f1f3f5'; rdCtx.fillRect(8, 0, 10, 256); rdCtx.fillRect(238, 0, 10, 256);
+    rdCtx.fillStyle = '#ffd43b'; rdCtx.fillRect(122, 24, 12, 118);
     const roadTex = new THREE.CanvasTexture(roadTexCanvas);
     roadTex.wrapS = THREE.RepeatWrapping; roadTex.wrapT = THREE.RepeatWrapping;
+    roadTex.encoding = THREE.sRGBEncoding;
     const roadMat = new THREE.MeshLambertMaterial({
       map: roadTex,
       polygonOffset: true,
@@ -2093,7 +2198,7 @@
       polygonOffsetUnits: -2
     });
     const junctionMat = new THREE.MeshLambertMaterial({
-      color: 0x4f5866,
+      color: 0x3b424d,
       polygonOffset: true,
       polygonOffsetFactor: -3,
       polygonOffsetUnits: -3
@@ -2860,18 +2965,24 @@
     let turboFlames = [];
     let driverHead = null;
 
-    // Otomotiv Boya & Cam Yansıma Haritası (60 FPS - Sıfır Ek Maliyetli Gerçekçi Metalik Parlama!)
+    // HDR Hissiyatlı Otomotiv Boya & Cam Yansıma Haritası (60 FPS - Gerçekçi Showroom Parlaması!)
     const envCanvas = document.createElement('canvas');
-    envCanvas.width = 128; envCanvas.height = 64;
+    envCanvas.width = 256; envCanvas.height = 128;
     const eCtx = envCanvas.getContext('2d');
-    const eGrad = eCtx.createLinearGradient(0, 0, 0, 64);
-    eGrad.addColorStop(0.00, '#0d5bd6');
-    eGrad.addColorStop(0.36, '#6ec6ff');
-    eGrad.addColorStop(0.49, '#ffffff');
-    eGrad.addColorStop(0.52, '#3d7a3a');
-    eGrad.addColorStop(1.00, '#1e2824');
-    eCtx.fillStyle = eGrad; eCtx.fillRect(0, 0, 128, 64);
-    eCtx.fillStyle = '#fff9d6'; eCtx.beginPath(); eCtx.arc(96, 16, 10, 0, Math.PI * 2); eCtx.fill();
+    const eGrad = eCtx.createLinearGradient(0, 0, 0, 128);
+    eGrad.addColorStop(0.00, '#0842a8');
+    eGrad.addColorStop(0.32, '#4db8ff');
+    eGrad.addColorStop(0.47, '#ffffff');
+    eGrad.addColorStop(0.51, '#d8f3ff');
+    eGrad.addColorStop(0.54, '#2d6a32');
+    eGrad.addColorStop(1.00, '#141a18');
+    eCtx.fillStyle = eGrad; eCtx.fillRect(0, 0, 256, 128);
+    // Parlak güneş yansıma noktası
+    const sunSpot = eCtx.createRadialGradient(196, 30, 2, 196, 30, 26);
+    sunSpot.addColorStop(0, 'rgba(255,255,240,1)');
+    sunSpot.addColorStop(0.4, 'rgba(255,244,190,0.75)');
+    sunSpot.addColorStop(1, 'rgba(255,244,190,0)');
+    eCtx.fillStyle = sunSpot; eCtx.fillRect(160, 0, 80, 64);
     const carEnvMap = new THREE.CanvasTexture(envCanvas);
     carEnvMap.mapping = THREE.EquirectangularReflectionMapping;
     carEnvMap.encoding = THREE.sRGBEncoding;
@@ -3504,6 +3615,11 @@
       sunHalo.material.color.setHex(m.sunColor);
       nightStars.material.opacity = m.stars;
       if (lighthouseBeam) lighthouseBeam.children[0].material.opacity = m.lhBeam;
+      // GPU Su Shader'ını gündüz / gün batımı / geceye senkronize et!
+      waterUniforms.uSkyColor.value.setHex(m.fog);
+      waterUniforms.uSunColor.value.setHex(m.sunColor);
+      waterUniforms.uDeepColor.value.setHex(currentSky === 2 ? 0x05142b : currentSky === 1 ? 0x163d66 : 0x00508a);
+      waterUniforms.uShallowColor.value.setHex(currentSky === 2 ? 0x0f325c : currentSky === 1 ? 0x2f7ea6 : 0x00b4d8);
       document.getElementById('btn-sky').textContent = m.icon;
       updateHeadlightBeams();
     }
@@ -3764,14 +3880,8 @@
       elapsed += dt;
       frameCount++;
 
-      // 1. Okyanus dalgaları (Mobilde 2 karede bir güncellenir -> 60 FPS!) & Şelale
-      if (!isMobile || (frameCount & 1) === 0) {
-        for (let i = 0; i < waterPos.count; i++) {
-          const wx = waterOrigX[i], wz = waterOrigZ[i];
-          waterPos.setY(i, Math.sin(wx * 0.055 + elapsed * 1.9) * 0.16 + Math.cos(wz * 0.05 + elapsed * 1.5) * 0.14);
-        }
-        waterPos.needsUpdate = true;
-      }
+      // 1. GPU GLSL Okyanus & Nehir Dalgaları (Sıfır CPU yükü -> Kilitli 60 FPS!) & Şelale
+      waterUniforms.uTime.value = elapsed;
 
       wfTex.offset.y += dt * 1.9;
       wfMistCooldown -= dt;
