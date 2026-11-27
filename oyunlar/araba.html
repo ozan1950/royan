@@ -2529,109 +2529,432 @@
       });
     })();
 
-    // Çiftlik Hayvanları Üreticisi (İnek, At, Tavuk, Koyun, Ördek)
+    // =========================================================================
+    // ULTRA GERÇEKÇİ 3D ÇİFTLİK HAYVANLARI (Anatomik Pürüzsüz Form + HD Kürk/Tüy/Yün Dokuları)
+    // =========================================================================
+    const animalTexCache = {};
+    function getAnimalTex(key, drawFn) {
+      if (animalTexCache[key]) return animalTexCache[key];
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      drawFn(c.getContext('2d'), 256, 256);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+      animalTexCache[key] = t;
+      return t;
+    }
+
+    const cowHideTex = getAnimalTex('cow', (ctx, w, h) => {
+      ctx.fillStyle = '#f6f4ee'; ctx.fillRect(0, 0, w, h);
+      // İnce kürk dokusu
+      for (let i = 0; i < 900; i++) {
+        ctx.fillStyle = i % 2 ? 'rgba(215,208,195,0.22)' : 'rgba(255,255,255,0.28)';
+        ctx.fillRect(Math.random() * w, Math.random() * h, 5, 1.5);
+      }
+      // Organik Holstein siyah benekleri
+      const spots = [
+        [52, 68, 46, 34, 0.3], [176, 56, 54, 40, -0.4], [122, 162, 62, 42, 0.2],
+        [28, 202, 42, 32, -0.2], [224, 188, 48, 36, 0.5], [100, 32, 30, 22, 0.1]
+      ];
+      spots.forEach(([sx, sy, rx, ry, rot]) => {
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(rot);
+        ctx.fillStyle = '#1e2126';
+        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(rx * 0.45, ry * 0.25, rx * 0.48, ry * 0.42, 0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+    });
+
+    function getHorseTex(variant) {
+      return getAnimalTex('horse_' + variant, (ctx, w, h) => {
+        const pal = variant === 0 ? ['#7d4019', '#5a2b0d', '#9c5627']
+                  : variant === 1 ? ['#a85828', '#7d3a14', '#c9743d']
+                  : ['#e4e6e9', '#bfc4cc', '#f7f8fa'];
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, pal[2]); g.addColorStop(0.55, pal[0]); g.addColorStop(1, pal[1]);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 1200; i++) {
+          ctx.fillStyle = i % 3 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
+          ctx.fillRect(Math.random() * w, Math.random() * h, 8, 1.3);
+        }
+        if (variant === 2) {
+          for (let i = 0; i < 45; i++) {
+            ctx.fillStyle = 'rgba(155,162,172,0.22)';
+            ctx.beginPath(); ctx.arc(Math.random() * w, Math.random() * h, 6 + Math.random() * 9, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      });
+    }
+
+    const woolTex = getAnimalTex('wool', (ctx, w, h) => {
+      ctx.fillStyle = '#f3efe4'; ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 240; i++) {
+        const x = Math.random() * w, y = Math.random() * h, r = 6 + Math.random() * 9;
+        ctx.fillStyle = 'rgba(198,188,168,0.34)';
+        ctx.beginPath(); ctx.arc(x + 2, y + 2, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,253,248,0.85)';
+        ctx.beginPath(); ctx.arc(x, y, r * 0.85, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    function getFeatherTex(key, base, shade, hi) {
+      return getAnimalTex('feather_' + key, (ctx, w, h) => {
+        ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
+        for (let row = 0; row < 16; row++) {
+          for (let col = 0; col < 10; col++) {
+            const x = col * 28 + (row % 2) * 14, y = row * 17;
+            ctx.fillStyle = shade;
+            ctx.beginPath(); ctx.arc(x, y + 2, 13, 0, Math.PI); ctx.fill();
+            ctx.fillStyle = hi;
+            ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI); ctx.fill();
+          }
+        }
+      });
+    }
+
+    const animalShadowTex = getAnimalTex('shadow', (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w / 2, h / 2, 12, w / 2, h / 2, w / 2);
+      g.addColorStop(0, 'rgba(15,32,12,0.42)');
+      g.addColorStop(0.65, 'rgba(15,32,12,0.16)');
+      g.addColorStop(1, 'rgba(15,32,12,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+
+    const animalMats = {
+      cowHide:  new THREE.MeshPhongMaterial({ map: cowHideTex, shininess: 18 }),
+      cowWhite: new THREE.MeshPhongMaterial({ color: 0xf5f2eb, shininess: 16 }),
+      cowPink:  new THREE.MeshPhongMaterial({ color: 0xf4a9b8, shininess: 22 }),
+      cowUdder: new THREE.MeshPhongMaterial({ color: 0xf7b9c4, shininess: 14 }),
+      hoof:     new THREE.MeshPhongMaterial({ color: 0x1c1e22, shininess: 45 }),
+      horn:     new THREE.MeshPhongMaterial({ color: 0xe6d6b5, shininess: 35 }),
+      goldBell: new THREE.MeshPhongMaterial({ color: 0xf5c43d, shininess: 90 }),
+      collar:   new THREE.MeshPhongMaterial({ color: 0x8b2c1e, shininess: 20 }),
+      maneDark: new THREE.MeshPhongMaterial({ color: 0x1b1715, shininess: 28 }),
+      maneLight:new THREE.MeshPhongMaterial({ color: 0xd9cfc1, shininess: 22 }),
+      wool:     new THREE.MeshPhongMaterial({ map: woolTex, shininess: 6 }),
+      sheepFace:new THREE.MeshPhongMaterial({ color: 0x2a2725, shininess: 16 }),
+      eyeDark:  new THREE.MeshPhongMaterial({ color: 0x0b0c0e, shininess: 120, specular: 0xffffff }),
+      eyeWhite: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      redComb:  new THREE.MeshPhongMaterial({ color: 0xd92626, shininess: 26 }),
+      beak:     new THREE.MeshPhongMaterial({ color: 0xf5a623, shininess: 38 }),
+      mallardHead: new THREE.MeshPhongMaterial({ color: 0x116b46, shininess: 85, specular: 0x66ffaa }),
+      mallardChest:new THREE.MeshPhongMaterial({ color: 0x7b3b22, shininess: 22 }),
+      mallardBody: new THREE.MeshPhongMaterial({ map: getFeatherTex('mal', '#9b8c7a', '#6d5e4e', '#b9ab98'), shininess: 16 }),
+      pekinBody:   new THREE.MeshPhongMaterial({ map: getFeatherTex('pek', '#fbfaf4', '#e3dfd2', '#ffffff'), shininess: 18 }),
+      henWhite:    new THREE.MeshPhongMaterial({ map: getFeatherTex('hw', '#f8f6f0', '#dfd9cb', '#ffffff'), shininess: 16 }),
+      henBrown:    new THREE.MeshPhongMaterial({ map: getFeatherTex('hb', '#b85a28', '#8c3d15', '#d67842'), shininess: 18 }),
+      henGold:     new THREE.MeshPhongMaterial({ map: getFeatherTex('hg', '#c97b24', '#8e4512', '#e8a63c'), shininess: 24 }),
+      shadow:      new THREE.MeshBasicMaterial({ map: animalShadowTex, transparent: true, depthWrite: false })
+    };
+    const horseCoats = [0, 1, 2].map((v) => new THREE.MeshPhongMaterial({ map: getHorseTex(v), shininess: 36 }));
+    let horseSpawnIdx = 0, chickenSpawnIdx = 0, duckSpawnIdx = 0;
+
+    function addRealisticEye(parent, x, y, z, r) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), animalMats.eyeDark);
+      eye.position.set(x, y, z);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(r * 0.34, 8, 6), animalMats.eyeWhite);
+      glint.position.set(x + (x >= 0 ? r * 0.25 : -r * 0.25), y + r * 0.34, z + r * 0.72);
+      parent.add(eye, glint);
+    }
+
+    function addSculptedLeg(parent, x, z, hipY, legLen, topR, botR, coatMat, hoofMat) {
+      const upperH = legLen * 0.54, lowerH = legLen * 0.46;
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(topR, botR * 1.15, upperH, 10), coatMat);
+      upper.position.set(x, hipY - upperH * 0.5, z);
+      const knee = new THREE.Mesh(new THREE.SphereGeometry(botR * 1.18, 10, 8), coatMat);
+      knee.position.set(x, hipY - upperH, z);
+      const lower = new THREE.Mesh(new THREE.CylinderGeometry(botR * 1.05, botR * 0.88, lowerH, 10), coatMat);
+      lower.position.set(x, lowerH * 0.5 + 0.08, z);
+      const hoof = new THREE.Mesh(new THREE.CylinderGeometry(botR * 0.96, botR * 1.14, 0.16, 10), hoofMat);
+      hoof.position.set(x, 0.08, z);
+      parent.add(upper, knee, lower, hoof);
+    }
+
+    // Çiftlik Hayvanları Üreticisi (Ultra Gerçekçi 3D İnek, At, Koyun, Tavuk/Horoz, Ördek)
     function spawnAnimal(type, x, z, rotY) {
       const y = Math.max(getMeshTerrainHeight(x, z), WATER_Y);
       const g = new THREE.Group();
-      const whiteM = new THREE.MeshLambertMaterial({ color: 0xf8f9fa, flatShading: true });
-      const blackM = new THREE.MeshLambertMaterial({ color: 0x24272e, flatShading: true });
-      const brownM = new THREE.MeshLambertMaterial({ color: 0x9c5a2d, flatShading: true });
-      const pinkM  = new THREE.MeshLambertMaterial({ color: 0xffb3c6, flatShading: true });
-      const yellowM = new THREE.MeshLambertMaterial({ color: 0xffd43b, flatShading: true });
-      const redM   = new THREE.MeshLambertMaterial({ color: 0xe03131, flatShading: true });
-
-      let headGroup = new THREE.Group();
+      const bodyGroup = new THREE.Group();
+      const headGroup = new THREE.Group();
+      let tailGroup = null;
+      let rippleMesh = null;
       let label = '';
 
       if (type === 'cow') {
         label = '🐄 Möööö!';
-        const body = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.25, 2.5), whiteM);
-        body.position.y = 1.45;
-        g.add(body);
-        // Siyah benekler
-        const spot1 = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.55, 0.75), blackM);
-        spot1.position.set(0, 1.55, 0.3);
-        const spot2 = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.45, 0.6), blackM);
-        spot2.position.set(0, 1.35, -0.7);
-        g.add(spot1, spot2);
-        // 4 bacak
-        [[-0.48, 0.85], [0.48, 0.85], [-0.48, -0.85], [0.48, -0.85]].forEach(([lx, lz]) => {
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.0, 0.32), whiteM);
-          leg.position.set(lx, 0.5, lz);
-          g.add(leg);
+        // Yumuşak anatomik inek gövdesi (Holstein benekli kürk)
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.72, 1.85, 16), animalMats.cowHide);
+        barrel.rotation.x = Math.PI / 2; barrel.scale.set(1.0, 1.0, 1.08); barrel.position.set(0, 1.56, 0);
+        const chest = new THREE.Mesh(new THREE.SphereGeometry(0.74, 16, 14), animalMats.cowHide);
+        chest.scale.set(0.98, 1.06, 0.92); chest.position.set(0, 1.54, 0.92);
+        const rump = new THREE.Mesh(new THREE.SphereGeometry(0.72, 16, 14), animalMats.cowHide);
+        rump.scale.set(0.98, 1.04, 0.95); rump.position.set(0, 1.58, -0.92);
+        const udder = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), animalMats.cowUdder);
+        udder.scale.set(1.05, 0.78, 1.15); udder.position.set(0, 0.94, -0.58);
+        bodyGroup.add(barrel, chest, rump, udder);
+        g.add(bodyGroup);
+
+        // 4 eklemli bacak & toynak
+        [[-0.46, 0.84], [0.46, 0.84], [-0.46, -0.86], [0.46, -0.86]].forEach(([lx, lz]) => {
+          addSculptedLeg(g, lx, lz, 1.24, 1.16, 0.21, 0.12, animalMats.cowWhite, animalMats.hoof);
         });
-        headGroup.position.set(0, 1.85, 1.45);
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 1.0), whiteM);
-        const snout = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.48, 0.35), pinkM);
-        snout.position.set(0, -0.18, 0.55);
-        const h1 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.35, 5), yellowM);
-        h1.position.set(-0.35, 0.52, 0); h1.rotation.z = 0.3;
-        const h2 = h1.clone(); h2.position.x = 0.35; h2.rotation.z = -0.3;
-        headGroup.add(head, snout, h1, h2);
+
+        // Sallanan püsküllü kuyruk
+        tailGroup = new THREE.Group();
+        tailGroup.position.set(0, 1.72, -1.52);
+        const tailCord = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.032, 0.92, 8), animalMats.cowWhite);
+        tailCord.position.set(0, -0.44, -0.06); tailCord.rotation.x = 0.14;
+        const tailTuft = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 8), animalMats.hoof);
+        tailTuft.position.set(0, -0.96, -0.12); tailTuft.rotation.x = Math.PI;
+        tailGroup.add(tailCord, tailTuft);
+        g.add(tailGroup);
+
+        // Boyun, tasma ve altın inek çanı
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.52, 0.78, 14), animalMats.cowHide);
+        neck.position.set(0, 1.78, 1.38); neck.rotation.x = 0.58;
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.055, 8, 16), animalMats.collar);
+        collar.position.set(0, 1.72, 1.42); collar.rotation.x = 0.95;
+        const bell = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.24, 10), animalMats.goldBell);
+        bell.position.set(0, 1.28, 1.56);
+        g.add(neck, collar, bell);
+
+        // Detaylı inek başı (pembe burun, burun delikleri, parlak gözler, kulaklar, kıvrık boynuzlar)
+        headGroup.position.set(0, 1.98, 1.72);
+        const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), animalMats.cowHide);
+        cranium.scale.set(0.95, 0.96, 1.15);
+        const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 12), animalMats.cowPink);
+        muzzle.scale.set(1.12, 0.78, 0.92); muzzle.position.set(0, -0.16, 0.44);
+        [-0.14, 0.14].forEach((nx) => {
+          const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), animalMats.hoof);
+          nostril.position.set(nx, -0.13, 0.72);
+          headGroup.add(nostril);
+        });
+        addRealisticEye(headGroup, -0.32, 0.1, 0.24, 0.085);
+        addRealisticEye(headGroup,  0.32, 0.1, 0.24, 0.085);
+        [-1, 1].forEach((side) => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), animalMats.cowWhite);
+          ear.scale.set(1.45, 0.52, 0.72); ear.position.set(side * 0.48, 0.16, -0.05); ear.rotation.z = side * -0.25;
+          const horn = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.055, 8, 12, Math.PI * 0.65), animalMats.horn);
+          horn.position.set(side * 0.34, 0.32, 0.02);
+          horn.rotation.y = side > 0 ? 0.3 : Math.PI - 0.3;
+          horn.rotation.z = side * -0.35;
+          headGroup.add(ear, horn);
+        });
+        headGroup.add(cranium, muzzle);
         g.add(headGroup);
+
+        const sh = new THREE.Mesh(new THREE.CircleGeometry(1.75, 18), animalMats.shadow);
+        sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04; g.add(sh);
+
       } else if (type === 'horse') {
         label = '🐎 İiiihahaha!';
-        const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.2, 2.6), brownM);
-        body.position.y = 1.75;
-        g.add(body);
-        [[-0.4, 0.95], [0.4, 0.95], [-0.4, -0.95], [0.4, -0.95]].forEach(([lx, lz]) => {
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.35, 0.28), brownM);
-          leg.position.set(lx, 0.68, lz);
-          g.add(leg);
+        const v = horseSpawnIdx++ % 3;
+        const coat = horseCoats[v];
+        const maneMat = v === 2 ? animalMats.maneLight : animalMats.maneDark;
+
+        // Atletik kaslı at gövdesi
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.58, 1.9, 16), coat);
+        barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 1.92, 0);
+        const chest = new THREE.Mesh(new THREE.SphereGeometry(0.64, 16, 14), coat);
+        chest.scale.set(0.95, 1.06, 0.98); chest.position.set(0, 1.94, 0.94);
+        const croup = new THREE.Mesh(new THREE.SphereGeometry(0.64, 16, 14), coat);
+        croup.scale.set(0.96, 1.04, 1.02); croup.position.set(0, 1.96, -0.94);
+        bodyGroup.add(barrel, chest, croup);
+        g.add(bodyGroup);
+
+        // 4 uzun zarif at bacağı
+        [[-0.36, 0.94], [0.36, 0.94], [-0.38, -0.96], [0.38, -0.96]].forEach(([lx, lz]) => {
+          addSculptedLeg(g, lx, lz, 1.66, 1.58, 0.19, 0.1, coat, animalMats.hoof);
         });
-        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.1, 0.25), blackM);
-        tail.position.set(0, 1.55, -1.45); tail.rotation.x = 0.25;
-        g.add(tail);
-        headGroup.position.set(0, 2.25, 1.25);
-        const neck = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.1, 0.68), brownM);
-        neck.position.set(0, 0.35, 0.15); neck.rotation.x = 0.3;
-        const mane = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.1, 0.24), blackM);
-        mane.position.set(0, 0.45, -0.16); mane.rotation.x = 0.3;
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.62, 1.18), brownM);
-        head.position.set(0, 0.85, 0.65); head.rotation.x = 0.22;
-        headGroup.add(neck, mane, head);
+
+        // Uzun dalgalı at kuyruğu
+        tailGroup = new THREE.Group();
+        tailGroup.position.set(0, 2.08, -1.5);
+        for (let t = 0; t < 3; t++) {
+          const strand = new THREE.Mesh(new THREE.ConeGeometry(0.16 - t * 0.025, 1.38, 10), maneMat);
+          strand.position.set((t - 1) * 0.06, -0.66, -0.14 - t * 0.03);
+          strand.rotation.x = Math.PI + 0.22;
+          tailGroup.add(strand);
+        }
+        g.add(tailGroup);
+
+        // Zarif kavisli boyun, akıcı yele ve asil at başı
+        headGroup.position.set(0, 2.18, 1.24);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.44, 1.32, 14), coat);
+        neck.position.set(0, 0.56, 0.26); neck.rotation.x = 0.42;
+        headGroup.add(neck);
+        for (let m = 0; m < 6; m++) {
+          const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.14 - m * 0.008, 8, 8), maneMat);
+          tuft.scale.set(0.55, 1.25, 1.15);
+          tuft.position.set(0, 0.22 + m * 0.2, -0.08 + m * 0.09);
+          headGroup.add(tuft);
+        }
+        const skull = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), coat);
+        skull.scale.set(0.86, 0.94, 1.12); skull.position.set(0, 1.18, 0.58);
+        const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 0.72, 12), coat);
+        snout.position.set(0, 0.98, 0.98); snout.rotation.x = 1.98;
+        const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), animalMats.hoof);
+        noseTip.scale.set(1.0, 0.85, 0.85); noseTip.position.set(0, 0.84, 1.3);
+        const blaze = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 0.56), animalMats.cowWhite);
+        blaze.position.set(0, 1.15, 0.96); blaze.rotation.x = 0.44;
+        addRealisticEye(headGroup, -0.24, 1.2, 0.72, 0.072);
+        addRealisticEye(headGroup,  0.24, 1.2, 0.72, 0.072);
+        [-1, 1].forEach((side) => {
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.34, 8), coat);
+          ear.position.set(side * 0.16, 1.54, 0.5); ear.rotation.z = side * -0.14; ear.rotation.x = 0.12;
+          headGroup.add(ear);
+        });
+        headGroup.add(skull, snout, noseTip, blaze);
         g.add(headGroup);
+
+        const sh = new THREE.Mesh(new THREE.CircleGeometry(1.75, 18), animalMats.shadow);
+        sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04; g.add(sh);
+
       } else if (type === 'sheep') {
         label = '🐑 Meeeeee!';
-        const wool = new THREE.Mesh(new THREE.IcosahedronGeometry(1.05, 1), whiteM);
-        wool.scale.set(0.95, 0.9, 1.22);
-        wool.position.y = 1.25;
-        g.add(wool);
-        [[-0.4, 0.55], [0.4, 0.55], [-0.4, -0.55], [0.4, -0.55]].forEach(([lx, lz]) => {
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.24), blackM);
-          leg.position.set(lx, 0.36, lz);
-          g.add(leg);
+        // Kıvırcık yumuşacık çok katmanlı yün bulutu
+        const puffs = [
+          [0, 1.24, 0, 0.78], [0, 1.28, 0.54, 0.64], [0, 1.24, -0.58, 0.66],
+          [-0.44, 1.22, 0.2, 0.56], [0.44, 1.22, 0.2, 0.56],
+          [-0.44, 1.2, -0.32, 0.56], [0.44, 1.2, -0.32, 0.56],
+          [0, 1.58, 0.12, 0.54], [0, 1.54, -0.28, 0.52],
+          [0, 1.18, -1.04, 0.3] // kabarık kuyruk
+        ];
+        puffs.forEach(([px, py, pz, pr]) => {
+          const p = new THREE.Mesh(new THREE.SphereGeometry(pr, 12, 10), animalMats.wool);
+          p.position.set(px, py, pz);
+          bodyGroup.add(p);
         });
-        headGroup.position.set(0, 1.45, 1.22);
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.78), blackM);
-        headGroup.add(head);
+        g.add(bodyGroup);
+
+        [[-0.36, 0.52], [0.36, 0.52], [-0.36, -0.54], [0.36, -0.54]].forEach(([lx, lz]) => {
+          addSculptedLeg(g, lx, lz, 0.88, 0.8, 0.13, 0.085, animalMats.sheepFace, animalMats.hoof);
+        });
+
+        // Sevimli koyun başı + alın yünü + sarkık kulaklar + parlak gözler
+        headGroup.position.set(0, 1.44, 1.1);
+        const face = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 12), animalMats.sheepFace);
+        face.scale.set(0.88, 0.92, 1.28);
+        const topWool = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), animalMats.wool);
+        topWool.position.set(0, 0.24, -0.06);
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), animalMats.cowPink);
+        nose.scale.set(1.1, 0.72, 0.8); nose.position.set(0, -0.08, 0.42);
+        addRealisticEye(headGroup, -0.24, 0.08, 0.24, 0.068);
+        addRealisticEye(headGroup,  0.24, 0.08, 0.24, 0.068);
+        [-1, 1].forEach((side) => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), animalMats.sheepFace);
+          ear.scale.set(1.5, 0.48, 0.68); ear.position.set(side * 0.36, 0.08, -0.02); ear.rotation.z = side * -0.42;
+          headGroup.add(ear);
+        });
+        headGroup.add(face, topWool, nose);
         g.add(headGroup);
+
+        const sh = new THREE.Mesh(new THREE.CircleGeometry(1.25, 16), animalMats.shadow);
+        sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04; g.add(sh);
+
       } else if (type === 'chicken') {
         label = '🐔 Gıt Gıt Gıdak!';
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.52, 8, 8), Math.random() > 0.4 ? whiteM : brownM);
-        body.scale.set(0.9, 0.85, 1.2);
-        body.position.y = 0.68;
-        g.add(body);
-        headGroup.position.set(0, 1.05, 0.48);
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), whiteM);
-        const comb = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.3), redM);
-        comb.position.set(0, 0.3, 0);
-        const beak = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 4), yellowM);
-        beak.rotation.x = Math.PI / 2; beak.position.set(0, 0, 0.35);
-        headGroup.add(head, comb, beak);
+        const cv = chickenSpawnIdx++ % 3;
+        const bodyMat = cv === 0 ? animalMats.henWhite : cv === 1 ? animalMats.henBrown : animalMats.henGold;
+
+        // Damla formlu tüylü tavuk/horoz gövdesi + katmanlı kanatlar & yelpaze kuyruk
+        const torso = new THREE.Mesh(new THREE.SphereGeometry(0.48, 14, 12), bodyMat);
+        torso.scale.set(0.92, 0.86, 1.26); torso.position.set(0, 0.68, 0);
+        [-1, 1].forEach((side) => {
+          const wing = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), bodyMat);
+          wing.scale.set(0.38, 0.76, 1.18); wing.position.set(side * 0.42, 0.7, -0.04); wing.rotation.z = side * 0.14;
+          bodyGroup.add(wing);
+        });
+        for (let f = -1; f <= 1; f++) {
+          const feather = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), cv === 2 ? animalMats.hoof : bodyMat);
+          feather.scale.set(0.35, 1.45, 0.85);
+          feather.position.set(f * 0.11, 0.96, -0.58); feather.rotation.x = -0.55; feather.rotation.z = f * -0.18;
+          bodyGroup.add(feather);
+        }
+        g.add(bodyGroup);
+
+        // Turuncu bacaklar & ayaklar
+        [-0.16, 0.16].forEach((lx) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.38, 8), animalMats.beak);
+          leg.position.set(lx, 0.2, 0.02);
+          const foot = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.05, 5), animalMats.beak);
+          foot.position.set(lx, 0.025, 0.07);
+          g.add(leg, foot);
+        });
+
+        // Kavisli boyun, ibik, sakal, parlak gözler ve kavisli gaga
+        headGroup.position.set(0, 1.0, 0.44);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.34, 10), bodyMat);
+        neck.position.set(0, -0.06, -0.04); neck.rotation.x = 0.25;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), bodyMat);
+        head.position.set(0, 0.14, 0.05);
+        for (let c = 0; c < 3; c++) {
+          const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.075 - c * 0.01, 8, 8), animalMats.redComb);
+          lobe.position.set(0, 0.38 - c * 0.02, 0.1 - c * 0.09);
+          headGroup.add(lobe);
+        }
+        const wattle = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), animalMats.redComb);
+        wattle.scale.set(0.8, 1.35, 0.7); wattle.position.set(0, -0.02, 0.22);
+        const beak = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.24, 8), animalMats.beak);
+        beak.rotation.x = Math.PI / 2 + 0.12; beak.position.set(0, 0.1, 0.32);
+        addRealisticEye(headGroup, -0.19, 0.18, 0.16, 0.048);
+        addRealisticEye(headGroup,  0.19, 0.18, 0.16, 0.048);
+        headGroup.add(neck, head, wattle, beak);
         g.add(headGroup);
+
+        const sh = new THREE.Mesh(new THREE.CircleGeometry(0.72, 14), animalMats.shadow);
+        sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04; g.add(sh);
+
       } else {
         label = '🦆 Vak Vak!';
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), yellowM);
-        body.scale.set(0.9, 0.78, 1.25);
-        body.position.y = 0.35;
-        g.add(body);
-        headGroup.position.set(0, 0.78, 0.5);
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 8), yellowM);
-        const bill = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.35), new THREE.MeshLambertMaterial({ color: 0xff7b00 }));
-        bill.position.set(0, -0.04, 0.36);
-        headGroup.add(head, bill);
+        const isMallard = (duckSpawnIdx++ % 2) === 0;
+        const dBodyMat = isMallard ? animalMats.mallardBody : animalMats.pekinBody;
+        const dHeadMat = isMallard ? animalMats.mallardHead : animalMats.pekinBody;
+
+        // Gerçekçi Yeşilbaş (Mallard) & Beyaz Pekin Ördeği
+        const torso = new THREE.Mesh(new THREE.SphereGeometry(0.54, 14, 12), dBodyMat);
+        torso.scale.set(0.92, 0.72, 1.38); torso.position.set(0, 0.28, 0);
+        if (isMallard) {
+          const chest = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), animalMats.mallardChest);
+          chest.scale.set(0.95, 0.76, 0.9); chest.position.set(0, 0.34, 0.42);
+          bodyGroup.add(chest);
+        }
+        [-1, 1].forEach((side) => {
+          const wing = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), dBodyMat);
+          wing.scale.set(0.34, 0.62, 1.32); wing.position.set(side * 0.44, 0.34, -0.06);
+          bodyGroup.add(wing);
+        });
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 10), dBodyMat);
+        tail.rotation.x = -1.15; tail.position.set(0, 0.42, -0.74);
+        bodyGroup.add(torso, tail);
+        g.add(bodyGroup);
+
+        headGroup.position.set(0, 0.56, 0.54);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.42, 12), dHeadMat);
+        neck.position.set(0, 0.14, 0.02); neck.rotation.x = 0.18;
+        if (isMallard) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.032, 8, 14), animalMats.cowWhite);
+          ring.rotation.x = Math.PI / 2; ring.position.set(0, 0.04, 0.02);
+          headGroup.add(ring);
+        }
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 12), dHeadMat);
+        head.scale.set(0.94, 0.92, 1.08); head.position.set(0, 0.36, 0.08);
+        const bill = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), animalMats.beak);
+        bill.scale.set(0.92, 0.34, 1.48); bill.position.set(0, 0.29, 0.38);
+        addRealisticEye(headGroup, -0.21, 0.4, 0.18, 0.048);
+        addRealisticEye(headGroup,  0.21, 0.4, 0.18, 0.048);
+        headGroup.add(neck, head, bill);
         g.add(headGroup);
+
+        // Su dalga halkası
+        rippleMesh = new THREE.Mesh(
+          new THREE.RingGeometry(0.68, 0.84, 20),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+        );
+        rippleMesh.rotation.x = -Math.PI / 2;
+        rippleMesh.position.y = 0.05;
+        g.add(rippleMesh);
       }
 
       g.position.set(x, y, z);
@@ -2639,8 +2962,8 @@
       scene.add(g);
 
       const animalObj = {
-        type, label, group: g, head: headGroup,
-        baseX: x, baseY: y, baseZ: z,
+        type, label, group: g, body: bodyGroup, head: headGroup, tail: tailGroup, ripple: rippleMesh,
+        baseX: x, baseY: y, baseZ: z, baseRotY: rotY,
         phase: Math.random() * 6.28,
         hopTimer: 0
       };
@@ -4028,15 +4351,30 @@
           const hop = Math.sin(Math.max(0, a.hopTimer / 0.65) * Math.PI) * 1.35;
           a.group.position.y = a.baseY + hop;
         } else {
-          a.group.position.y = a.type === 'duck' ? WATER_Y + Math.sin(elapsed * 2.5 + a.phase) * 0.12 : a.baseY;
+          a.group.position.y = a.type === 'duck' ? WATER_Y + Math.sin(elapsed * 2.5 + a.phase) * 0.1 : a.baseY;
         }
-        // Doğal baş sallama / otlama / gagalama
+        // Doğal nefes alma, kuyruk sallama, otlama ve su dalgası animasyonları
+        if (a.body) {
+          const br = 1 + Math.sin(elapsed * 2.2 + a.phase) * 0.018;
+          a.body.scale.set(br, 1 / Math.sqrt(br), 1);
+        }
+        if (a.tail) {
+          a.tail.rotation.z = Math.sin(elapsed * 3.8 + a.phase) * 0.28;
+        }
+        if (a.ripple) {
+          const rs = 0.92 + ((elapsed * 0.6 + a.phase) % 1) * 0.55;
+          a.ripple.scale.set(rs, rs, 1);
+          a.ripple.material.opacity = Math.max(0, (1.47 - rs) * 0.65);
+          a.group.rotation.y = a.baseRotY + Math.sin(elapsed * 0.7 + a.phase) * 0.28;
+        }
         if (a.type === 'chicken') {
-          a.head.rotation.x = Math.max(0, Math.sin(elapsed * 5.2 + a.phase)) * 0.65;
+          a.head.rotation.x = Math.max(0, Math.sin(elapsed * 5.0 + a.phase)) * 0.55;
         } else if (a.type === 'cow' || a.type === 'sheep') {
-          a.head.rotation.x = Math.sin(elapsed * 1.6 + a.phase) * 0.25 + 0.12;
+          a.head.rotation.x = Math.sin(elapsed * 1.4 + a.phase) * 0.24 + 0.14;
+          a.head.rotation.y = Math.sin(elapsed * 0.9 + a.phase) * 0.14;
         } else if (a.type === 'horse') {
-          a.head.rotation.x = Math.sin(elapsed * 2.2 + a.phase) * 0.18;
+          a.head.rotation.x = Math.sin(elapsed * 2.0 + a.phase) * 0.16;
+          a.head.rotation.y = Math.sin(elapsed * 0.8 + a.phase) * 0.18;
         }
       }
 
