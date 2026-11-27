@@ -912,14 +912,18 @@
         sp.mesh.rotation.y += dt * 6;
       });
 
+      const midP = getTrackPos(trainT - 0.095);
+      const tailT = normT(trainT - 0.235);
+      const tailP = getTrackPos(tailT), tailA = getTrackAngle(tailT);
       if (camMode === 0) {
-        const a = la + orbitYaw;
-        camPos.set(lp.x - Math.sin(a) * 21, 10.2, lp.z - Math.cos(a) * 21);
-        lookPos.set(lp.x + Math.sin(la) * 4, 2.6, lp.z + Math.cos(la) * 4);
+        // Arkadan tüm 4 vagonu + hayvanları + lokomotifi tam gören panoramik takip kamerası!
+        const a = tailA + orbitYaw;
+        camPos.set(tailP.x - Math.sin(a) * 17.5, 13.8, tailP.z - Math.cos(a) * 17.5);
+        lookPos.set(midP.x, 2.6, midP.z);
       } else if (camMode === 1) {
-        const a = la + Math.PI * 0.42 + orbitYaw;
-        camPos.set(lp.x + Math.sin(a) * 16, 6.2, lp.z + Math.cos(a) * 16);
-        lookPos.set(lp.x, 2.4, lp.z);
+        const a = la + Math.PI * 0.45 + orbitYaw;
+        camPos.set(midP.x + Math.sin(a) * 28, 9.5, midP.z + Math.cos(a) * 28);
+        lookPos.set(midP.x, 2.4, midP.z);
       } else {
         camPos.set(Math.sin(orbitYaw) * 185, 118, Math.cos(orbitYaw) * 185);
         lookPos.set(0, 4, 0);
