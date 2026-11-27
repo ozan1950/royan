@@ -1887,20 +1887,93 @@
         });
       }
 
-      // 2 Görkemli Kırmızı Asma Köprü Kulesi
-      [0.3, 0.7].forEach((tf) => {
+      // AMEDSPOR Bayrağı & Pankart Dokusu (Yeşil-Kırmızı)
+      const amedFlags = [];
+      const flagCanvas = document.createElement('canvas');
+      flagCanvas.width = 512; flagCanvas.height = 256;
+      const fCtx = flagCanvas.getContext('2d');
+      // Yeşil & Kırmızı iki ana şerit
+      fCtx.fillStyle = '#008c3a';
+      fCtx.fillRect(0, 0, 512, 128);
+      fCtx.fillStyle = '#d91e26';
+      fCtx.fillRect(0, 128, 512, 128);
+      // Ortada ince beyaz & altın çizgi
+      fCtx.fillStyle = '#ffffff';
+      fCtx.fillRect(0, 121, 512, 14);
+      // Şık arma dairesi
+      fCtx.beginPath();
+      fCtx.arc(256, 128, 54, 0, Math.PI * 2);
+      fCtx.fillStyle = '#ffffff';
+      fCtx.fill();
+      fCtx.lineWidth = 6;
+      fCtx.strokeStyle = '#ffd43b';
+      fCtx.stroke();
+      fCtx.beginPath();
+      fCtx.arc(256, 128, 45, 0, Math.PI, true);
+      fCtx.fillStyle = '#008c3a';
+      fCtx.fill();
+      fCtx.beginPath();
+      fCtx.arc(256, 128, 45, 0, Math.PI, false);
+      fCtx.fillStyle = '#d91e26';
+      fCtx.fill();
+      // Beyaz AMEDSPOR yazısı (Üstte ve altta net okunur)
+      fCtx.font = '900 52px Segoe UI, Arial, sans-serif';
+      fCtx.textAlign = 'center';
+      fCtx.textBaseline = 'middle';
+      fCtx.lineWidth = 8;
+      fCtx.strokeStyle = '#102418';
+      fCtx.strokeText('AMEDSPOR', 256, 54);
+      fCtx.fillStyle = '#ffffff';
+      fCtx.fillText('AMEDSPOR', 256, 54);
+      fCtx.strokeStyle = '#3b0b0e';
+      fCtx.strokeText('AMEDSPOR', 256, 204);
+      fCtx.fillStyle = '#ffffff';
+      fCtx.fillText('AMEDSPOR', 256, 204);
+      // Arma ortasında altın yıldız
+      fCtx.fillStyle = '#ffd43b';
+      fCtx.font = '900 42px Segoe UI, Arial, sans-serif';
+      fCtx.fillText('★', 256, 130);
+
+      const amedTex = new THREE.CanvasTexture(flagCanvas);
+      amedTex.encoding = THREE.sRGBEncoding;
+      const amedMat = new THREE.MeshLambertMaterial({ map: amedTex, side: THREE.DoubleSide });
+      const poleMat = new THREE.MeshLambertMaterial({ color: 0xe9ecef });
+
+      // 2 Görkemli Kırmızı Asma Köprü Kulesi + Dalgalanan AMEDSPOR Bayrakları ve Pankartları!
+      [0.3, 0.7].forEach((tf, tIdx) => {
         const tx = vb.xStart + tf * len;
         const ty = vb.baseH + Math.sin(tf * Math.PI) * vb.arch;
-        [-1, 1].forEach((side) => {
+        [-1, 1].forEach((side, sIdx) => {
           const tower = new THREE.Mesh(new THREE.BoxGeometry(1.4, 18, 1.4), bridgeRedMat);
           tower.position.set(tx, ty + 4.5, vb.z + side * (vb.halfWidth + 0.4));
           g.add(tower);
+
+          // Kule tepesinde gümüş bayrak direği + dalgalanan Amedspor bayrağı
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 6.2, 8), poleMat);
+          pole.position.set(tx, ty + 16.4, vb.z + side * (vb.halfWidth + 0.4));
+          g.add(pole);
+
+          const fGeo = new THREE.PlaneGeometry(5.8, 3.0, 6, 1);
+          fGeo.translate(2.9, 0, 0); // Direkten dışa doğru uzansın
+          const flag = new THREE.Mesh(fGeo, amedMat);
+          flag.position.set(tx, ty + 17.8, vb.z + side * (vb.halfWidth + 0.4));
+          g.add(flag);
+          amedFlags.push({ geo: fGeo, phase: tIdx * 1.7 + sIdx * 2.1 });
         });
         const crossbar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, vb.halfWidth * 2 + 1.6), bridgeRedMat);
         crossbar.position.set(tx, ty + 12.2, vb.z);
         g.add(crossbar);
+
+        // Köprü kemerinin tam altında asılı büyük AMEDSPOR pankartı (altından geçerken net görünür!)
+        const bannerGeo = new THREE.PlaneGeometry(vb.halfWidth * 1.82, 3.2, 6, 1);
+        const banner = new THREE.Mesh(bannerGeo, amedMat);
+        banner.rotation.y = Math.PI / 2;
+        banner.position.set(tx, ty + 10.0, vb.z);
+        g.add(banner);
+        amedFlags.push({ geo: bannerGeo, phase: tIdx * 2.4 + 0.8, isBanner: true });
       });
 
+      window._amedFlags = amedFlags;
       scene.add(g);
     })();
 
@@ -3629,6 +3702,27 @@
       }
       for (let i = 0; i < windmillBlades.length; i++) windmillBlades[i].rotation.z -= dt * 1.25;
       if (lighthouseBeam) lighthouseBeam.rotation.y += dt * 0.75;
+
+      // Köprüdeki AMEDSPOR bayraklarının rüzgarda dalgalanması!
+      if (window._amedFlags) {
+        const flags = window._amedFlags;
+        for (let fi = 0; fi < flags.length; fi++) {
+          const f = flags[fi];
+          const pa = f.geo.attributes.position;
+          for (let vi = 0; vi < pa.count; vi++) {
+            const vx = pa.getX(vi);
+            const vy = pa.getY(vi);
+            if (f.isBanner) {
+              const droop = Math.max(0, (1.6 - vy) / 3.2);
+              pa.setZ(vi, Math.sin(elapsed * 3.8 + vx * 0.45 + f.phase) * 0.36 * droop);
+            } else {
+              const wave = Math.sin(elapsed * 5.2 - vx * 0.9 + f.phase) * 0.38 * (vx / 5.8);
+              pa.setZ(vi, wave);
+            }
+          }
+          pa.needsUpdate = true;
+        }
+      }
 
       for (let i = 0; i < farmAnimals.length; i++) {
         const a = farmAnimals[i];
