@@ -204,26 +204,26 @@
     window.addEventListener('resize', layout);
     layout();
 
-    // Kamyon Damperini Kaldır & Boşalt!
+    // Kamyon Damperini Kaldır & Arkadan Boşalt!
     function triggerTruckDump() {
       if (truckTipping) return;
       getAC();
       playHorn();
       truckTipping = true;
-      targetTruckTilt = 0.72;
+      targetTruckTilt = -0.68; // Ön taraf yukarı kalkar, kasa ARKAYA (sola) eğilir!
       truckBtn.classList.remove('ready');
-      infoEl.textContent = '🚚 DAMPER KALKTI! Altın kumlar dökülüyor!';
+      infoEl.textContent = '🚚 DAMPER KALKTI! Kumlar arkadan dökülüyor!';
 
       setTimeout(() => {
         if (truckFill > 0.05) {
           playSandScrape(true);
-          const count = Math.round(25 + truckFill * 55);
+          const count = Math.round(28 + truckFill * 58);
           for (let i = 0; i < count; i++) {
             particles.push({
-              x: truckX + unit * 0.7 + (Math.random() - 0.5) * unit * 0.6,
-              y: truckY - unit * 1.1 + (Math.random() - 0.5) * unit * 0.4,
-              vx: 70 + Math.random() * 140,
-              vy: -40 - Math.random() * 90,
+              x: truckX - unit * 1.35 + (Math.random() - 0.5) * unit * 0.35,
+              y: truckY - unit * 0.72 + (Math.random() - 0.5) * unit * 0.25,
+              vx: -65 - Math.random() * 125,
+              vy: -25 - Math.random() * 75,
               r: 3 + Math.random() * 4.5,
               col: i % 4 === 0 ? '#a16207' : i % 2 === 0 ? '#facc15' : '#eab308',
               life: 1.5
@@ -231,8 +231,8 @@
           }
           for (let i = 0; i < 16; i++) {
             stars.push({
-              x: truckX + (Math.random() - 0.5) * unit * 2,
-              y: truckY - unit * 1.4 - Math.random() * unit,
+              x: truckX - unit * 0.4 + (Math.random() - 0.5) * unit * 2,
+              y: truckY - unit * 1.5 - Math.random() * unit,
               vy: -50 - Math.random() * 60, r: 8 + Math.random() * 9, life: 1.1
             });
           }
@@ -348,8 +348,8 @@
         const col = Math.max(0, Math.min(SAND_COLS - 1, Math.round(colF)));
         const surfY = groundY - sandH[col];
         if (curY >= surfY - unit * 0.22) {
-          // Kova kuma daldı -> Gerçek kazma & tepeyi oyma!
-          targetBucketAngle = facingRight ? 0.85 : 2.3;
+          // Kova kuma daldı -> Doldukça ağzı içeri kıvrılıp kapanır!
+          targetBucketAngle = 0.55 - bucketFill * 1.15;
           let scooped = 0;
           for (let k = -4; k <= 4; k++) {
             const idx = col + k;
@@ -360,19 +360,20 @@
             }
           }
           if (scooped > 0.05 && bucketFill < 1) {
-            bucketFill = Math.min(1, bucketFill + scooped * 0.018);
+            bucketFill = Math.min(1, bucketFill + scooped * 0.022);
             playSandScrape(false);
             if (Math.random() > 0.4) {
               dust.push({ x: curX + (Math.random() - 0.5) * 26, y: curY, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 45, r: 8 + Math.random() * 12, life: 0.7 });
             }
-            if (bucketFill > 0.85) infoEl.textContent = '✨ Kova doldu! Parmağını sağdaki kamyonun üstüne götür!';
+            if (bucketFill > 0.85) infoEl.textContent = '✨ Kova dolup kapandı! Sağdaki kamyonun üstüne götür!';
           }
         } else {
-          targetBucketAngle = facingRight ? 0.55 : 2.55;
+          // Havada: Doluysa ağzı yukarı kıvrık KAPALI taşır, boşsa kazmaya hazır açık durur!
+          targetBucketAngle = bucketFill > 0.12 ? -0.68 : 0.42;
         }
       } else if (overTruckBed && bucketFill > 0.03 && !truckTipping) {
-        // Kamyon kasasının üstünde -> Kova otomatik açılır ve şelale gibi kum döker!
-        targetBucketAngle = 1.65;
+        // Kamyon kasasının üstünde -> Kova ağzı AŞAĞI açılır ve şelale gibi kum döker!
+        targetBucketAngle = 1.48;
         const pour = Math.min(bucketFill, dt * 1.45);
         bucketFill -= pour;
         truckFill = Math.min(1, truckFill + pour * 0.36);
@@ -394,7 +395,8 @@
           infoEl.textContent = '🎉 Harika! Kamyon doluyor (%' + Math.round(truckFill * 100) + ')';
         }
       } else {
-        targetBucketAngle = facingRight ? 0.45 : 2.65;
+        // Taşıma pozisyonu: Kova doluysa ağzı sıkıca KAPALI (yukarı kıvrık), boşsa açık!
+        targetBucketAngle = bucketFill > 0.12 ? -0.68 : 0.42;
       }
 
       // Doğal kum kayması (Angle-of-repose yumuşatma)
@@ -463,14 +465,17 @@
       ctx.fillStyle = 'rgba(40,20,0,0.34)';
       ctx.beginPath(); ctx.ellipse(0, 2, unit * 1.45, unit * 0.16, 0, 0, Math.PI * 2); ctx.fill();
 
-      // Kalkan Hidrolik Kasa (Pivot arkada: +unit*0.65)
-      ctx.save();
-      ctx.translate(unit * 0.62, -unit * 0.62);
-      ctx.rotate(truckTilt);
-      // Hidrolik kaldırma silindiri
-      if (truckTilt > 0.02) {
-        drawHydraulic(-unit * 0.8, unit * 0.25, -unit * 0.65, -unit * 0.35, unit * 0.12);
+      // Hidrolik kaldırma silindiri (Şasiden kasanın ön altına doğru iter!)
+      if (truckTilt < -0.02) {
+        const liftX = -unit * 1.28 + Math.cos(truckTilt) * unit * 1.15;
+        const liftY = -unit * 0.62 + Math.sin(truckTilt) * unit * 1.15;
+        drawHydraulic(-unit * 0.15, -unit * 0.48, liftX, liftY, unit * 0.12);
       }
+
+      // Kalkan Hidrolik Kasa (Menteşe ARKADA/SOLDA: -unit*1.28 -> Ön taraf yukarı kalkar, kum arkadan dökülür!)
+      ctx.save();
+      ctx.translate(-unit * 1.28, -unit * 0.62);
+      ctx.rotate(truckTilt);
       // Kasadaki büyüyen altın kum yükü!
       if (truckFill > 0.02) {
         const fh = unit * (0.25 + truckFill * 0.72);
@@ -478,23 +483,23 @@
         sg.addColorStop(0, '#fef08a'); sg.addColorStop(0.5, '#facc15'); sg.addColorStop(1, '#ca8a04');
         ctx.fillStyle = sg;
         ctx.beginPath();
-        ctx.moveTo(-unit * 1.42, -unit * 0.15);
-        ctx.quadraticCurveTo(-unit * 0.72, -unit * 0.5 - fh, unit * 0.06, -unit * 0.15);
+        ctx.moveTo(unit * 0.08, -unit * 0.15);
+        ctx.quadraticCurveTo(unit * 0.88, -unit * 0.5 - fh, unit * 1.66, -unit * 0.15);
         ctx.closePath(); ctx.fill();
       }
-      // Kasa gövdesi (Sarı metalik)
+      // Kasa gövdesi (Sarı metalik, sol arka kapak döküm için eğimli)
       const bedG = ctx.createLinearGradient(0, -unit * 0.95, 0, 0);
       bedG.addColorStop(0, '#fde047'); bedG.addColorStop(0.45, '#facc15'); bedG.addColorStop(1, '#ca8a04');
       ctx.fillStyle = bedG; ctx.strokeStyle = '#713f12'; ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(-unit * 1.5, -unit * 0.88);
-      ctx.lineTo(unit * 0.16, -unit * 0.88);
-      ctx.lineTo(unit * 0.28, -unit * 0.05);
-      ctx.lineTo(-unit * 1.42, -unit * 0.05);
+      ctx.moveTo(-unit * 0.06, -unit * 0.86);
+      ctx.lineTo(unit * 1.72, -unit * 0.88);
+      ctx.lineTo(unit * 1.72, -unit * 0.04);
+      ctx.lineTo(unit * 0.06, -unit * 0.04);
       ctx.closePath(); ctx.fill(); ctx.stroke();
       // Kasa yan destek kaburgaları
       ctx.fillStyle = '#eab308';
-      for (let r = -1.15; r <= -0.15; r += 0.34) ctx.fillRect(unit * r, -unit * 0.82, unit * 0.1, unit * 0.72);
+      for (let r = 0.34; r <= 1.4; r += 0.35) ctx.fillRect(unit * r, -unit * 0.82, unit * 0.1, unit * 0.72);
       ctx.restore();
 
       // Kamyon Şasisi
