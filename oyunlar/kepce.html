@@ -472,11 +472,12 @@
         playMaterialSfx(true);
         for (let i = 0; i < 3; i++) {
           particles.push({
-            x: curX + (Math.random() - 0.5) * 22, y: curY + 12,
-            vx: (Math.random() - 0.5) * 35, vy: 40 + Math.random() * 60,
-            r: sc.isRock ? 5 + Math.random() * 3.5 : 3 + Math.random() * 3.5,
+            x: curX + (Math.random() - 0.5) * 18, y: curY + 12,
+            vx: ((truckX - unit * 0.42) - curX) * 0.9 + (Math.random() - 0.5) * 24,
+            vy: 50 + Math.random() * 65,
+            r: sc.isRock ? 8 + Math.random() * 5.5 : 3.5 + Math.random() * 3.5,
             col: sc.particleCols[i % sc.particleCols.length],
-            isRock: sc.isRock, life: 0.8
+            isRock: sc.isRock, inTruck: true, life: 0.75
           });
         }
         if (truckFill >= 0.96) {
@@ -551,13 +552,23 @@
       ctx.lineTo(sandEndX, groundY + 4); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = sc.pileStroke; ctx.lineWidth = 3; ctx.stroke();
 
-      // Taş ocağında yığın üstünde belirgin kaya dokuları
+      // Taş ocağında yığın üstünde İRİ köşeli kayalar!
       if (sc.isRock) {
-        for (let i = 6; i < SAND_COLS - 6; i += 7) {
-          if (sandH[i] < 18) continue;
+        for (let i = 5; i < SAND_COLS - 5; i += 6) {
+          if (sandH[i] < 16) continue;
           const sx = sandStartX + (i / (SAND_COLS - 1)) * (sandEndX - sandStartX);
-          ctx.fillStyle = i % 2 === 0 ? '#64748b' : '#475569';
-          ctx.beginPath(); ctx.arc(sx, groundY - sandH[i] * 0.55, 7 + (i % 5), 0, Math.PI * 2); ctx.fill();
+          const rr = 12 + (i % 4) * 3.5;
+          const sy = groundY - sandH[i] * (0.45 + (i % 3) * 0.16);
+          ctx.fillStyle = i % 3 === 0 ? '#94a3b8' : i % 3 === 1 ? '#64748b' : '#475569';
+          ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(sx - rr, sy + rr * 0.35);
+          ctx.lineTo(sx - rr * 0.65, sy - rr * 0.75);
+          ctx.lineTo(sx + rr * 0.25, sy - rr * 0.9);
+          ctx.lineTo(sx + rr, sy - rr * 0.2);
+          ctx.lineTo(sx + rr * 0.75, sy + rr * 0.65);
+          ctx.lineTo(sx - rr * 0.3, sy + rr * 0.8);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
         }
       }
 
@@ -576,15 +587,34 @@
       ctx.save();
       ctx.translate(-unit * 1.28, -unit * 0.62);
       ctx.rotate(truckTilt);
+      // Kasadaki TEPELEME taşan malzeme yığını (kasa duvarlarının belirgin biçimde üstüne çıkar!)
       if (truckFill > 0.02) {
-        const fh = unit * (0.25 + truckFill * 0.72);
-        const sg = ctx.createLinearGradient(0, -unit * 0.9 - fh, 0, -unit * 0.1);
+        const peakY = -unit * (0.72 + truckFill * 0.98);
+        const sg = ctx.createLinearGradient(0, peakY, 0, -unit * 0.1);
         sg.addColorStop(0, sc.pile[0]); sg.addColorStop(0.5, sc.pile[1]); sg.addColorStop(1, sc.pile[2]);
-        ctx.fillStyle = sg;
+        ctx.fillStyle = sg; ctx.strokeStyle = sc.pileStroke; ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(unit * 0.08, -unit * 0.15);
-        ctx.quadraticCurveTo(unit * 0.88, -unit * 0.5 - fh, unit * 1.66, -unit * 0.15);
-        ctx.closePath(); ctx.fill();
+        ctx.moveTo(unit * 0.02, -unit * 0.72);
+        ctx.quadraticCurveTo(unit * 0.42, peakY - unit * 0.08, unit * 0.86, peakY);
+        ctx.quadraticCurveTo(unit * 1.32, peakY - unit * 0.06, unit * 1.68, -unit * 0.72);
+        ctx.lineTo(unit * 1.68, -unit * 0.12);
+        ctx.lineTo(unit * 0.02, -unit * 0.12);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Taş ocağında kasanın üstünden taşan iri kayalar
+        if (sc.isRock) {
+          const rockCount = Math.ceil(truckFill * 6);
+          for (let rk = 0; rk < rockCount; rk++) {
+            const rx = unit * (0.34 + rk * 0.21);
+            const ry = peakY + unit * (0.18 + Math.abs(rk - 2.5) * 0.08);
+            const rSize = unit * 0.15;
+            ctx.fillStyle = rk % 2 === 0 ? '#94a3b8' : '#64748b';
+            ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(rx - rSize, ry + rSize * 0.3); ctx.lineTo(rx - rSize * 0.4, ry - rSize * 0.8);
+            ctx.lineTo(rx + rSize * 0.6, ry - rSize * 0.6); ctx.lineTo(rx + rSize, ry + rSize * 0.4);
+            ctx.lineTo(rx, ry + rSize * 0.75); ctx.closePath(); ctx.fill(); ctx.stroke();
+          }
+        }
       }
       const bedG = ctx.createLinearGradient(0, -unit * 0.95, 0, 0);
       bedG.addColorStop(0, curTruck.bed[0]); bedG.addColorStop(0.45, curTruck.bed[1]); bedG.addColorStop(1, curTruck.bed[2]);
@@ -682,11 +712,24 @@
       }
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i]; p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-        if (p.y > groundY) { p.y = groundY; p.vy *= -0.25; p.vx *= 0.6; }
+        // Kamyona dökülen kum/taşlar kasanın içine ulaşınca yere geçmeden kasanın içinde birleşsin!
+        if (p.inTruck) {
+          const bedTopY = truckY - unit * (1.28 + truckFill * 0.32);
+          if (p.y >= bedTopY) { particles.splice(i, 1); continue; }
+        } else if (p.y > groundY) {
+          p.y = groundY; p.vy *= -0.25; p.vx *= 0.6;
+        }
         if (p.life <= 0) { particles.splice(i, 1); continue; }
         ctx.fillStyle = p.col;
-        if (p.isRock) ctx.fillRect(p.x - p.r * 0.7, p.y - p.r * 0.7, p.r * 1.4, p.r * 1.4);
-        else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+        if (p.isRock) {
+          ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(p.x - p.r, p.y + p.r * 0.3); ctx.lineTo(p.x - p.r * 0.4, p.y - p.r * 0.85);
+          ctx.lineTo(p.x + p.r * 0.65, p.y - p.r * 0.6); ctx.lineTo(p.x + p.r, p.y + p.r * 0.4);
+          ctx.lineTo(p.x - p.r * 0.1, p.y + p.r * 0.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        }
       }
       for (let i = dust.length - 1; i >= 0; i--) {
         const dP = dust[i]; dP.x += dP.vx * dt; dP.y += dP.vy * dt; dP.r += 14 * dt; dP.life -= dt;
