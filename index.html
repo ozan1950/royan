@@ -1997,26 +1997,29 @@
         fCtx.fillStyle = '#ffffff';
         fCtx.fillRect(0, 122, 512, 12);
 
-        if (logoImg) {
-          // Gerçek Amedspor arması ortada büyük ve net!
-          const logoSize = 186;
-          fCtx.drawImage(logoImg, 256 - logoSize * 0.5, 128 - logoSize * 0.5, logoSize, logoSize);
+        if (logoImg && logoImg.naturalWidth > 0) {
+          // Gerçek Amedspor arması oranını bozmadan ortada büyük ve net!
+          const maxH = 196;
+          const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
+          const lw = maxH * aspect;
+          const lh = maxH;
+          fCtx.drawImage(logoImg, 256 - lw * 0.5, 128 - lh * 0.5, lw, lh);
           // Sağ ve sol yanlarda net AMEDSPOR yazısı
           fCtx.font = '900 34px Segoe UI, Arial, sans-serif';
           fCtx.textAlign = 'center';
           fCtx.textBaseline = 'middle';
           fCtx.lineWidth = 6;
           fCtx.strokeStyle = '#102418';
-          fCtx.strokeText('AMED', 82, 68);
+          fCtx.strokeText('AMED', 76, 68);
           fCtx.fillStyle = '#ffffff';
-          fCtx.fillText('AMED', 82, 68);
-          fCtx.strokeText('SPOR', 430, 68);
-          fCtx.fillText('SPOR', 430, 68);
+          fCtx.fillText('AMED', 76, 68);
+          fCtx.strokeText('SPOR', 436, 68);
+          fCtx.fillText('SPOR', 436, 68);
           fCtx.strokeStyle = '#3b0b0e';
-          fCtx.strokeText('1990', 82, 192);
-          fCtx.fillText('1990', 82, 192);
-          fCtx.strokeText('1990', 430, 192);
-          fCtx.fillText('1990', 430, 192);
+          fCtx.strokeText('1990', 76, 192);
+          fCtx.fillText('1990', 76, 192);
+          fCtx.strokeText('1990', 436, 192);
+          fCtx.fillText('1990', 436, 192);
         } else {
           fCtx.font = '900 54px Segoe UI, Arial, sans-serif';
           fCtx.textAlign = 'center'; fCtx.textBaseline = 'middle';
@@ -2032,8 +2035,8 @@
       logoImg.onload = () => { paintAmedFlagBase(logoImg); amedTex.needsUpdate = true; };
       logoImg.src = './amedspor-logo.png';
 
-      // FrontSide çift yüzlü bayrak/pankart üretici -> İki taraftan da DÜZ okunur (asla ters/ayna olmaz!)
-      const amedFrontMat = new THREE.MeshLambertMaterial({ map: amedTex, side: THREE.FrontSide });
+      // Her iki yüzden eşit parlaklıkta, Z-fighting yapmayan net çift yüzlü bayrak!
+      const amedFrontMat = new THREE.MeshBasicMaterial({ map: amedTex, side: THREE.FrontSide });
       const poleMat = new THREE.MeshLambertMaterial({ color: 0xe9ecef });
 
       function makeDoubleReadableFlag(w, h, segs, pivotLeft) {
@@ -2041,13 +2044,13 @@
         const fGeo = new THREE.PlaneGeometry(w, h, segs, 1);
         const bGeo = new THREE.PlaneGeometry(w, h, segs, 1);
         if (pivotLeft) {
-          fGeo.translate(w * 0.5, 0, 0.04);
+          fGeo.translate(w * 0.5, 0, 0.10);
           bGeo.rotateY(Math.PI);
-          bGeo.translate(w * 0.5, 0, -0.04);
+          bGeo.translate(w * 0.5, 0, -0.10);
         } else {
-          fGeo.translate(0, 0, 0.05);
+          fGeo.translate(0, 0, 0.12);
           bGeo.rotateY(Math.PI);
-          bGeo.translate(0, 0, -0.05);
+          bGeo.translate(0, 0, -0.12);
         }
         grp.add(new THREE.Mesh(fGeo, amedFrontMat));
         grp.add(new THREE.Mesh(bGeo, amedFrontMat));
@@ -3918,7 +3921,7 @@
           const f = flags[fi];
           for (let gi = 0; gi < f.geos.length; gi++) {
             const pa = f.geos[gi].attributes.position;
-            const zSign = gi === 0 ? 0.045 : -0.045;
+            const zSign = gi === 0 ? 0.11 : -0.11;
             for (let vi = 0; vi < pa.count; vi++) {
               const vx = pa.getX(vi);
               const vy = pa.getY(vi);

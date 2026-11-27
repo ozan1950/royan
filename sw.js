@@ -1,4 +1,4 @@
-const CACHE_NAME = 'royan-araba-v10';
+const CACHE_NAME = 'royan-araba-v11';
 const CORE_ASSETS = [
   './',
   './index.html',
