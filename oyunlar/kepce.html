@@ -383,7 +383,10 @@
     document.getElementById('btn-horn').addEventListener('click', () => { getAC(); playHorn(); });
     document.getElementById('btn-truck').addEventListener('click', triggerManualDump);
 
-    function handlePointer(x, y, isDown) {
+    function handlePointer(clientX, clientY, isDown) {
+      const mirrored = (scenIdx % 2) === 1;
+      const x = mirrored ? (W - clientX) : clientX;
+      const y = clientY;
       if (isDown && Math.abs(x - excX) < unit * 0.9 && y > excY - unit * 1.9 && y < excY - unit * 0.4) { playHorn(); return; }
       targetX = x;
       targetY = Math.min(groundY - 10, Math.max(H * 0.14, y));
@@ -542,8 +545,12 @@
       truckTilt += (targetTruckTilt - truckTilt) * Math.min(1, dt * 5.5);
 
       // =======================================================================
-      // STÜDYO ÇİZİMİ
+      // STÜDYO ÇİZİMİ (Çift senaryolarda solda, tek senaryolarda sağda ayna görünümü!)
       // =======================================================================
+      const mirrored = (scenIdx % 2) === 1;
+      ctx.save();
+      if (mirrored) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+
       const sky = ctx.createLinearGradient(0, 0, 0, groundY);
       sky.addColorStop(0, sc.sky[0]); sky.addColorStop(0.55, sc.sky[1]); sky.addColorStop(1, sc.sky[2]);
       ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
@@ -843,6 +850,7 @@
         ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(curX, curY, 22, 0, Math.PI * 2); ctx.stroke();
       }
+      ctx.restore();
     }
     requestAnimationFrame(loop);
   })();
