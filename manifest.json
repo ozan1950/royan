@@ -1,7 +1,7 @@
 {
-  "name": "Royan'ın 3D Araba Macerası",
-  "short_name": "Royan Araba",
-  "description": "Royan için 3D araba, dağlar, nehir, deniz ve çiftlik köyü macerası",
+  "name": "Royan'ın Oyun Alanı",
+  "short_name": "Royan Oyun",
+  "description": "Royan için 3D araba, çiftlik ve eğlenceli çocuk oyunları alanı",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

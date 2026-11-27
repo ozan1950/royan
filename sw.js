@@ -1,7 +1,8 @@
-const CACHE_NAME = 'royan-araba-v14';
+const CACHE_NAME = 'royan-oyun-alani-v15';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './oyunlar/araba.html',
   './manifest.json',
   './icon.svg',
   './amedspor-logo.png',
@@ -24,7 +25,6 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-First: İnternet varken HER ZAMAN en güncel sürümü yükler (eski önbellekte takılmaz!)
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
