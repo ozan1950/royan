@@ -1662,9 +1662,14 @@
       const bh = getBridgeHeight(x, z);
       const rh = getRampHeight(x, z);
       let h = Math.max(th, bh, rh);
-      // Yol üzerinde asfalt kalınlığı kadar (+0.20) yukarıda sür -> Asla yolun altına batmaz!
-      if (roadSamples.length > 0 && bh < -100 && rh < -100 && distToAnyRoad(x, z) < 5.0) {
-        h = Math.max(h, Math.max(th, 0.72) + 0.20);
+      // Çimden asfalta yumuşak geçiş (4.6 - 6.8 birim arası pürüzsüz rampa, ani basamak yok!)
+      if (roadSamples.length > 0 && bh < -100 && rh < -100) {
+        const rd = distToAnyRoad(x, z);
+        if (rd < 6.8) {
+          const blend = rd <= 4.6 ? 1.0 : (6.8 - rd) / 2.2;
+          const roadTarget = Math.max(th, 0.72) + 0.20 * blend;
+          h = Math.max(h, roadTarget);
+        }
       }
       return h;
     }
@@ -4117,10 +4122,11 @@
           }
         }
 
-        // Dikey fizik + Eğimli platformdan uçuş (Dağ zirveleri tamamen açık!)
+        // Dikey fizik + Sadece gerçek uçuş rampalarından havalanma (Çimden yola çıkınca zıplama yapmaz!)
+        const onRamp = getRampHeight(car.x, car.z) > -100;
         const floorY = Math.max(getDriveHeight(car.x, car.z), WATER_Y - 0.34);
         const prevY = car.y;
-        if (!car.onGround || car.y > floorY + 0.14) {
+        if (!car.onGround || car.y > floorY + 0.22) {
           car.vy -= 28 * dt;
           car.y += car.vy * dt;
           if (car.y <= floorY) {
@@ -4136,8 +4142,8 @@
         } else {
           const slopeVy = (floorY - prevY) / Math.max(dt, 0.008);
           car.y = floorY;
-          if (slopeVy > 5.2 && car.forwardSpeed > 12) {
-            car.vy = Math.min(13.5, slopeVy * 0.92);
+          if (onRamp && slopeVy > 4.6 && car.forwardSpeed > 11) {
+            car.vy = Math.min(13.5, slopeVy * 0.95);
             car.onGround = false;
             SoundFX.playJump();
           }
