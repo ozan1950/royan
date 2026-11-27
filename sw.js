@@ -1,9 +1,11 @@
-const CACHE_NAME = 'royan-oyun-alani-v22';
+const CACHE_NAME = 'royan-oyun-alani-v23';
 const CORE_ASSETS = [
   './',
   './index.html',
   './oyunlar/araba.html',
-  './oyunlar/balon.html',
+  './oyunlar/yikama.html',
+  './oyunlar/bloklar.html',
+  './oyunlar/kepce.html',
   './oyunlar/hayvanlar.html',
   './oyunlar/eslestirme.html',
   './oyunlar/muzik.html',

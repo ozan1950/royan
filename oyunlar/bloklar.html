@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#d97706" />
+  <title>3D Ahşap Blok Kule - Royan</title>
+  <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #fef3c7; font-family: 'Segoe UI', system-ui, sans-serif; touch-action: none; }
+    #c { display: block; width: 100%; height: 100%; touch-action: none; }
+    .top-bar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: max(10px, env(safe-area-inset-top, 10px)) 12px; pointer-events: none;
+    }
+    .btn {
+      pointer-events: auto; width: 50px; height: 50px; border-radius: 50%; border: 4px solid #fff;
+      font-size: 23px; display: flex; align-items: center; justify-content: center;
+      text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px rgba(90,50,10,0.24);
+      transition: transform 0.12s ease; flex: 0 0 auto;
+    }
+    .btn:active { transform: scale(0.88); }
+    .home-btn   { background: linear-gradient(180deg, #ff922b, #f76707); }
+    .castle-btn { background: linear-gradient(180deg, #63e6be, #12b886); }
+    .undo-btn   { background: linear-gradient(180deg, #74c0fc, #228be6); }
+    .crash-btn  { background: linear-gradient(180deg, #ff6b6b, #c92a2a); }
+    .info-pill {
+      background: rgba(255,255,255,0.95); border: 4px solid #f59e0b; border-radius: 999px;
+      padding: 6px 15px; font-size: clamp(12px, 3.3vw, 17px); font-weight: 900; color: #78350f;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.16); white-space: nowrap; max-width: 56vw;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .top-right { display: flex; gap: 6px; pointer-events: none; }
+    .bottom-hud {
+      position: fixed; bottom: max(10px, env(safe-area-inset-bottom, 10px)); left: 0; right: 0; z-index: 20;
+      display: flex; flex-direction: column; align-items: center; gap: 7px; pointer-events: none; padding: 0 8px;
+    }
+    .color-bar, .shape-bar {
+      pointer-events: auto; display: flex; align-items: center; gap: 7px; padding: 6px 10px;
+      background: rgba(255,255,255,0.92); border: 3px solid #fff; border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(80,40,0,0.2); max-width: 96vw; overflow-x: auto;
+    }
+    .c-dot {
+      width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.22); transition: transform 0.12s ease; flex: 0 0 auto;
+    }
+    .c-dot.active { transform: scale(1.22); box-shadow: 0 0 0 3px #f59e0b, 0 4px 10px rgba(0,0,0,0.25); }
+    .s-btn {
+      border: 3px solid #fff; border-radius: 18px; padding: 6px 12px;
+      background: linear-gradient(180deg, #fef3c7, #fde68a); color: #78350f;
+      font-size: clamp(13px, 3.2vw, 16px); font-weight: 900; cursor: pointer;
+      display: flex; align-items: center; gap: 4px; flex: 0 0 auto;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.16); transition: transform 0.12s ease;
+    }
+    .s-btn:active { transform: scale(0.9); }
+    .s-btn.active { background: linear-gradient(180deg, #fb923c, #ea580c); color: #fff; transform: translateY(-3px); }
+    .rot-btn {
+      background: linear-gradient(180deg, #a78bfa, #7c3aed); color: #fff;
+    }
+    @media (max-height: 460px) {
+      .c-dot { width: 28px; height: 28px; }
+      .s-btn { padding: 4px 9px; font-size: 12px; }
+      .bottom-hud { gap: 4px; bottom: 5px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="top-bar">
+    <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
+    <div class="info-pill" id="info">🧱 Masaya dokun, ahşap blok koy!</div>
+    <div class="top-right">
+      <button class="btn castle-btn" id="btn-castle" title="Hazır Kale Kur">🏰</button>
+      <button class="btn undo-btn" id="btn-undo" title="Geri Al">↩️</button>
+      <button class="btn crash-btn" id="btn-crash" title="Kuleyi Yık!">💥</button>
+    </div>
+  </div>
+
+  <div class="bottom-hud">
+    <div class="color-bar" id="cbar"></div>
+    <div class="shape-bar" id="sbar"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    if (typeof THREE === 'undefined') return;
+
+    const canvas = document.getElementById('c');
+    const infoEl = document.getElementById('info');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xfef3c7);
+    scene.fog = new THREE.Fog(0xfef3c7, 36, 95);
+
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.3, 140);
+    scene.add(new THREE.HemisphereLight(0xfffbeb, 0xb45309, 0.72));
+    const sun = new THREE.DirectionalLight(0xfff7ed, 1.18);
+    sun.position.set(16, 28, 18);
+    scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xe0f2fe, 0.38);
+    fill.position.set(-18, 12, -14);
+    scene.add(fill);
+
+    // Gerçekçi Doğal Ahşap Damarlı Doku Üreticisi (Montessori Mat Boyalı Ahşap!)
+    function makeWoodTex(baseHex, grainHex) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 65; i++) {
+        const y = (i / 65) * 256;
+        ctx.strokeStyle = grainHex;
+        ctx.globalAlpha = 0.08 + Math.random() * 0.14;
+        ctx.lineWidth = 1 + Math.random() * 2.5;
+        ctx.beginPath(); ctx.moveTo(0, y);
+        ctx.bezierCurveTo(85, y + (Math.random() - 0.5) * 14, 170, y + (Math.random() - 0.5) * 14, 256, y + (Math.random() - 0.5) * 8);
+        ctx.stroke();
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+      return t;
+    }
+
+    // Doğal Meşe Montessori Oyun Masası
+    const tableTex = makeWoodTex('#e6be8a', '#8b5a2b');
+    tableTex.repeat.set(3, 3);
+    const tableTop = new THREE.Mesh(
+      new THREE.CylinderGeometry(14.5, 14.8, 1.2, 48),
+      new THREE.MeshPhongMaterial({ map: tableTex, shininess: 22 })
+    );
+    tableTop.position.y = -0.6;
+    tableTop.userData.isTable = true;
+    scene.add(tableTop);
+
+    const tableRim = new THREE.Mesh(
+      new THREE.TorusGeometry(14.6, 0.35, 10, 48),
+      new THREE.MeshPhongMaterial({ color: 0xb6824c, shininess: 28 })
+    );
+    tableRim.rotation.x = Math.PI / 2; tableRim.position.y = -0.05;
+    scene.add(tableRim);
+
+    // Zemin Yumuşak Gölge Dairesi
+    const shCanvas = document.createElement('canvas'); shCanvas.width = 128; shCanvas.height = 128;
+    const sctx = shCanvas.getContext('2d');
+    const sg = sctx.createRadialGradient(64, 64, 10, 64, 64, 64);
+    sg.addColorStop(0, 'rgba(92,50,12,0.34)'); sg.addColorStop(1, 'rgba(92,50,12,0)');
+    sctx.fillStyle = sg; sctx.fillRect(0, 0, 128, 128);
+    const shadowMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shCanvas), transparent: true, depthWrite: false });
+
+    // 6 Montessori Ahşap Rengi
+    const COLORS = [
+      { id: 'natural', hex: '#e9c89b', grain: '#9c6633' },
+      { id: 'red',     hex: '#ef5350', grain: '#8e1b18' },
+      { id: 'yellow',  hex: '#ffca28', grain: '#b27a00' },
+      { id: 'blue',    hex: '#42a5f5', grain: '#155fa0' },
+      { id: 'green',   hex: '#66bb6a', grain: '#236b27' },
+      { id: 'purple',  hex: '#ab47bc', grain: '#5e1a6b' }
+    ];
+    const woodMats = COLORS.map((c) => new THREE.MeshPhongMaterial({ map: makeWoodTex(c.hex, c.grain), shininess: 18 }));
+
+    const SHAPES = [
+      { id: 'cube',  label: '🟥 Küp',    h: 2.0, r: 1.0 },
+      { id: 'plank', label: '▬ Tahta',   h: 1.0, r: 1.8 },
+      { id: 'cyl',   label: '🔵 Sütun',  h: 2.4, r: 0.9 },
+      { id: 'roof',  label: '🔺 Çatı',   h: 1.8, r: 1.1 },
+      { id: 'arch',  label: '🌉 Kemer',  h: 2.0, r: 1.8 },
+      { id: 'spire', label: '🗼 Kule',   h: 2.2, r: 1.0 }
+    ];
+
+    let selColor = 0, selShape = 0, selRot = 0;
+
+    // Gerçekçi Ahşap Tıklama Sesi (Rezonanslı Tahta "TAK!")
+    let ac = null;
+    function getAC() {
+      if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); }
+      if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+      return ac;
+    }
+    function playWoodClack(pitchScale, vol) {
+      const a = getAC(); if (!a) return;
+      const now = a.currentTime;
+      const base = (240 + Math.random() * 55) * (pitchScale || 1);
+      [1, 2.38, 3.9].forEach((mult, idx) => {
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = idx === 0 ? 'triangle' : 'sine';
+        o.frequency.setValueAtTime(base * mult, now);
+        o.frequency.exponentialRampToValueAtTime(base * mult * 0.86, now + 0.08);
+        const v = (vol || 0.28) * (idx === 0 ? 1 : idx === 1 ? 0.45 : 0.2);
+        g.gain.setValueAtTime(v, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.095 - idx * 0.02);
+        o.connect(g); g.connect(a.destination);
+        o.start(now); o.stop(now + 0.11);
+      });
+    }
+
+    function createBlockMesh(shapeId, mat) {
+      const g = new THREE.Group();
+      if (shapeId === 'cube') {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.0, 2.0), mat);
+        m.position.y = 1.0; g.add(m);
+      } else if (shapeId === 'plank') {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(4.0, 1.0, 2.0), mat);
+        m.position.y = 0.5; g.add(m);
+      } else if (shapeId === 'cyl') {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 2.4, 22), mat);
+        m.position.y = 1.2; g.add(m);
+      } else if (shapeId === 'roof') {
+        const shape = new THREE.Shape();
+        shape.moveTo(-1.2, 0); shape.lineTo(1.2, 0); shape.lineTo(0, 1.8); shape.closePath();
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: 2.0, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2 });
+        geo.translate(0, 0, -1.0);
+        g.add(new THREE.Mesh(geo, mat));
+      } else if (shapeId === 'arch') {
+        const l1 = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.4, 2.0), mat); l1.position.set(-1.5, 0.7, 0);
+        const l2 = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.4, 2.0), mat); l2.position.set(1.5, 0.7, 0);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.65, 2.0), mat); top.position.set(0, 1.68, 0);
+        g.add(l1, l2, top);
+      } else {
+        const m = new THREE.Mesh(new THREE.ConeGeometry(1.28, 2.2, 4), mat);
+        m.rotation.y = Math.PI / 4; m.position.y = 1.1; g.add(m);
+      }
+      return g;
+    }
+
+    const blocks = [];
+    const rayTargets = [tableTop];
+
+    function placeBlock(shapeIdx, colorIdx, x, y, z, rotY, silent) {
+      const sh = SHAPES[shapeIdx];
+      const mesh = createBlockMesh(sh.id, woodMats[colorIdx]);
+      mesh.position.set(x, y + 3.2, z);
+      mesh.rotation.y = rotY;
+      scene.add(mesh);
+
+      const bShadow = new THREE.Mesh(new THREE.CircleGeometry(sh.r * 1.2, 16), shadowMat);
+      bShadow.rotation.x = -Math.PI / 2; bShadow.position.set(x, 0.03, z);
+      scene.add(bShadow);
+
+      const obj = {
+        mesh, shadow: bShadow, h: sh.h, r: sh.r,
+        targetY: y, vy: 0, vx: 0, vz: 0, rx: 0, rz: 0,
+        falling: true, crashed: false, bounced: false
+      };
+      mesh.traverse((ch) => { if (ch.isMesh) { ch.userData.block = obj; rayTargets.push(ch); } });
+      blocks.push(obj);
+      if (!silent) infoEl.textContent = '🧱 Toplam ' + blocks.length + ' ahşap blok!';
+      return obj;
+    }
+
+    // Hazır 3D Montessori Kalesi Kur!
+    function buildCastle() {
+      clearAll();
+      const plan = [
+        [0, 0, -3.2, 0, 0, 0], [0, 0, 3.2, 0, 0, 0], [4, 2, 0, 0, 0, 0],
+        [2, 3, -3.2, 2, 0, 0], [2, 3, 3.2, 2, 0, 0], [1, 4, 0, 2, 0, 0],
+        [0, 1, 0, 3, 0, 0], [5, 1, -3.2, 4.4, 0, 0], [5, 1, 3.2, 4.4, 0, 0],
+        [3, 2, 0, 5, 0, 0]
+      ];
+      plan.forEach((p, idx) => {
+        setTimeout(() => placeBlock(p[0], p[1], p[2], p[3], p[4], p[5], true), idx * 110);
+      });
+      infoEl.textContent = '🏰 Harika Kale Kuruldu! İstersen 💥 ile yık!';
+    }
+
+    function clearAll() {
+      blocks.forEach((b) => { scene.remove(b.mesh); scene.remove(b.shadow); });
+      blocks.length = 0;
+      rayTargets.length = 1; // sadece tableTop kalsın
+    }
+
+    function crashTower() {
+      if (!blocks.length) return;
+      getAC();
+      infoEl.textContent = '💥 GÜÜÜM! Bloklar devrildi!';
+      blocks.forEach((b, idx) => {
+        b.crashed = true; b.falling = false;
+        const ang = Math.atan2(b.mesh.position.z, b.mesh.position.x) + (Math.random() - 0.5) * 1.4;
+        const spd = 3.5 + Math.random() * 6.5;
+        b.vx = Math.cos(ang) * spd; b.vz = Math.sin(ang) * spd;
+        b.vy = 2.5 + Math.random() * 5.0;
+        b.rx = (Math.random() - 0.5) * 8; b.rz = (Math.random() - 0.5) * 8;
+        setTimeout(() => playWoodClack(0.75 + Math.random() * 0.6, 0.22), Math.min(idx * 55, 650));
+      });
+      setTimeout(() => { if (blocks.every((b) => b.crashed)) clearAll(); }, 2800);
+    }
+
+    // Alt UI Paletleri
+    const cbar = document.getElementById('cbar');
+    COLORS.forEach((c, idx) => {
+      const d = document.createElement('button');
+      d.type = 'button'; d.className = 'c-dot' + (idx === 0 ? ' active' : '');
+      d.style.background = c.hex;
+      d.addEventListener('click', () => {
+        selColor = idx;
+        cbar.querySelectorAll('.c-dot').forEach((el, i) => el.classList.toggle('active', i === idx));
+      });
+      cbar.appendChild(d);
+    });
+
+    const sbar = document.getElementById('sbar');
+    SHAPES.forEach((s, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 's-btn' + (idx === 0 ? ' active' : '');
+      b.textContent = s.label;
+      b.addEventListener('click', () => {
+        selShape = idx;
+        sbar.querySelectorAll('.s-btn').forEach((el, i) => el.classList.toggle('active', i === idx));
+      });
+      sbar.appendChild(b);
+    });
+    const rotBtn = document.createElement('button');
+    rotBtn.type = 'button'; rotBtn.className = 's-btn rot-btn'; rotBtn.textContent = '🔄 Döndür';
+    rotBtn.addEventListener('click', () => { selRot = (selRot + Math.PI / 2) % (Math.PI * 2); playWoodClack(1.4, 0.14); });
+    sbar.appendChild(rotBtn);
+
+    document.getElementById('btn-castle').addEventListener('click', () => { getAC(); buildCastle(); });
+    document.getElementById('btn-crash').addEventListener('click', crashTower);
+    document.getElementById('btn-undo').addEventListener('click', () => {
+      const last = blocks.pop();
+      if (!last) return;
+      scene.remove(last.mesh); scene.remove(last.shadow);
+      for (let i = rayTargets.length - 1; i >= 1; i--) {
+        if (rayTargets[i].userData.block === last) rayTargets.splice(i, 1);
+      }
+      playWoodClack(1.3, 0.16);
+      infoEl.textContent = '↩️ Son blok geri alındı!';
+    });
+
+    // Dokununca Blok Koy / Sürükleyince 360° Masayı Döndür
+    let camYaw = 0.65, camPitch = 0.48, dragging = false, downX = 0, downY = 0, lastX = 0, lastY = 0;
+    const raycaster = new THREE.Raycaster(), pt = new THREE.Vector2();
+
+    canvas.addEventListener('pointerdown', (e) => {
+      getAC();
+      dragging = true; downX = lastX = e.clientX; downY = lastY = e.clientY;
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      camYaw -= (e.clientX - lastX) * 0.008;
+      camPitch = Math.max(0.18, Math.min(1.15, camPitch + (e.clientY - lastY) * 0.006));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      dragging = false;
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) < 12) {
+        pt.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pt.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pt, camera);
+        const hits = raycaster.intersectObjects(rayTargets, false);
+        if (hits.length) {
+          const hit = hits[0];
+          const b = hit.object.userData.block;
+          if (b && !b.crashed) {
+            // Mevcut bloğun tam üstüne oturt!
+            placeBlock(selShape, selColor, b.mesh.position.x, b.targetY + b.h, b.mesh.position.z, selRot, false);
+          } else if (hit.object.userData.isTable) {
+            // Masaya 0.5'lik düzgün ızgarayla koy
+            const sx = Math.round(hit.point.x * 2) / 2;
+            const sz = Math.round(hit.point.z * 2) / 2;
+            if (Math.hypot(sx, sz) < 12.2) {
+              placeBlock(selShape, selColor, sx, 0, sz, selRot, false);
+            }
+          }
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+    });
+
+    // Başlangıçta davetkâr minik bir 3 blokluk başlangıç kulesi
+    setTimeout(() => {
+      placeBlock(0, 0, 0, 0, 0, 0, true);
+      placeBlock(3, 1, 0, 2, 0, 0, true);
+    }, 250);
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+
+      for (let i = 0; i < blocks.length; i++) {
+        const b = blocks[i];
+        if (b.falling) {
+          b.vy -= 36 * dt;
+          b.mesh.position.y += b.vy * dt;
+          if (b.mesh.position.y <= b.targetY) {
+            b.mesh.position.y = b.targetY;
+            if (!b.bounced) {
+              b.bounced = true;
+              playWoodClack(0.9 + Math.min(0.6, b.targetY * 0.08), 0.3);
+              b.vy = Math.abs(b.vy) * 0.22;
+              if (b.vy < 1.2) { b.falling = false; b.vy = 0; }
+            } else {
+              b.falling = false; b.vy = 0;
+            }
+          }
+        } else if (b.crashed) {
+          b.vy -= 28 * dt;
+          b.mesh.position.x += b.vx * dt;
+          b.mesh.position.y += b.vy * dt;
+          b.mesh.position.z += b.vz * dt;
+          b.mesh.rotation.x += b.rx * dt;
+          b.mesh.rotation.z += b.rz * dt;
+          b.shadow.position.set(b.mesh.position.x, 0.03, b.mesh.position.z);
+          if (b.mesh.position.y < 0.4 && Math.hypot(b.mesh.position.x, b.mesh.position.z) < 14.5) {
+            b.mesh.position.y = 0.4;
+            b.vy = Math.abs(b.vy) * 0.36;
+            b.vx *= 0.82; b.vz *= 0.82; b.rx *= 0.8; b.rz *= 0.8;
+          }
+        }
+      }
+
+      const dist = 21;
+      camera.position.set(
+        Math.sin(camYaw) * Math.cos(camPitch) * dist,
+        Math.sin(camPitch) * dist + 2.2,
+        Math.cos(camYaw) * Math.cos(camPitch) * dist
+      );
+      camera.lookAt(0, 3.2, 0);
+      renderer.render(scene, camera);
+    }
+    animate();
+  })();
+  </script>
+</body>
+</html>

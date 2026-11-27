@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <title>Araba Yıkama Atölyesi - Royan</title>
+  <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #bae6fd; font-family: 'Segoe UI', system-ui, sans-serif; touch-action: none; }
+    #c { display: block; width: 100%; height: 100%; touch-action: none; cursor: none; }
+    .top-bar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: max(10px, env(safe-area-inset-top, 10px)) 12px; pointer-events: none;
+    }
+    .btn {
+      pointer-events: auto; width: 52px; height: 52px; border-radius: 50%; border: 4px solid #fff;
+      font-size: 24px; display: flex; align-items: center; justify-content: center;
+      text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px rgba(0,40,90,0.25);
+      transition: transform 0.12s ease; flex: 0 0 auto;
+    }
+    .btn:active { transform: scale(0.88); }
+    .home-btn { background: linear-gradient(180deg, #ff922b, #f76707); }
+    .mud-btn  { background: linear-gradient(180deg, #a97142, #7f4f24); }
+    .car-btn  { background: linear-gradient(180deg, #63e6be, #12b886); }
+    .status-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; min-width: 0;
+    }
+    .info-pill {
+      background: rgba(255,255,255,0.95); border: 4px solid #ffd43b; border-radius: 999px;
+      padding: 5px 16px; font-size: clamp(13px, 3.4vw, 18px); font-weight: 900; color: #0369a1;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.16); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+    }
+    .prog-bar {
+      width: min(220px, 52vw); height: 12px; background: rgba(255,255,255,0.85);
+      border: 2px solid #fff; border-radius: 999px; overflow: hidden; box-shadow: 0 3px 8px rgba(0,0,0,0.16);
+    }
+    .prog-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #4ade80, #facc15);
+      border-radius: 999px; transition: width 0.18s ease;
+    }
+    .tools-bar {
+      position: fixed; bottom: max(12px, env(safe-area-inset-bottom, 12px)); left: 0; right: 0; z-index: 20;
+      display: flex; justify-content: center; gap: clamp(8px, 2.5vw, 16px); padding: 0 10px; pointer-events: none;
+    }
+    .tool-btn {
+      pointer-events: auto; border: 5px solid #fff; border-radius: 26px;
+      padding: 10px 18px; min-width: 88px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      color: #fff; font-weight: 900; font-size: clamp(12px, 3vw, 15px); cursor: pointer;
+      box-shadow: 0 8px 0 rgba(0,0,0,0.2), 0 12px 22px rgba(0,0,0,0.24);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+    }
+    .tool-btn .ico { font-size: clamp(26px, 6vw, 34px); line-height: 1; }
+    .tool-btn:active { transform: translateY(4px) scale(0.94); }
+    .tool-btn.active {
+      transform: translateY(-6px) scale(1.07);
+      box-shadow: 0 0 0 5px #ffe066, 0 10px 0 rgba(0,0,0,0.22), 0 16px 28px rgba(0,0,0,0.28);
+    }
+    .tool-btn.suggest { animation: pulseSuggest 1.1s ease-in-out infinite; }
+    @keyframes pulseSuggest {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,224,102,0.9), 0 8px 0 rgba(0,0,0,0.2); }
+      50% { transform: scale(1.08); box-shadow: 0 0 0 10px rgba(255,224,102,0), 0 8px 0 rgba(0,0,0,0.2); }
+    }
+    .t-sponge { background: linear-gradient(180deg, #f472b6, #db2777); }
+    .t-water  { background: linear-gradient(180deg, #38bdf8, #0284c7); }
+    .t-towel  { background: linear-gradient(180deg, #fbbf24, #d97706); }
+    #next-banner {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0);
+      z-index: 30; background: linear-gradient(180deg, #ffffff, #fef9c3);
+      border: 6px solid #facc15; border-radius: 32px; padding: 20px 30px;
+      text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); pointer-events: none;
+    }
+    #next-banner.show { transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
+    #next-banner h2 { font-size: clamp(22px, 5.5vw, 34px); color: #15803d; margin-bottom: 12px; }
+    #next-btn {
+      border: 4px solid #fff; border-radius: 999px; padding: 12px 26px;
+      background: linear-gradient(180deg, #4ade80, #16a34a); color: #fff;
+      font-size: clamp(16px, 4vw, 22px); font-weight: 900; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(22,163,74,0.4);
+    }
+    @media (max-height: 460px) {
+      .tool-btn { padding: 6px 12px; min-width: 72px; border-radius: 18px; }
+      .tool-btn .ico { font-size: 22px; }
+      .tools-bar { bottom: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="top-bar">
+    <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
+    <div class="status-wrap">
+      <div class="info-pill" id="info">🧽 Süngerle çamurları köpükle!</div>
+      <div class="prog-bar"><div class="prog-fill" id="prog"></div></div>
+    </div>
+    <button class="btn mud-btn" id="btn-mud" title="Tekrar Çamurla">💩</button>
+    <button class="btn car-btn" id="btn-car" title="Araç Değiştir">🚗</button>
+  </div>
+
+  <div id="next-banner">
+    <h2>✨ Pırıl Pırıl Oldu! ✨</h2>
+    <button id="next-btn" type="button">🚗 SONRAKİ ARABA</button>
+  </div>
+
+  <div class="tools-bar">
+    <button class="tool-btn t-sponge active" data-tool="sponge" type="button"><span class="ico">🧽</span><span>KÖPÜKLE</span></button>
+    <button class="tool-btn t-water"  data-tool="water"  type="button"><span class="ico">🚿</span><span>DURULA</span></button>
+    <button class="tool-btn t-towel"  data-tool="towel"  type="button"><span class="ico">✨</span><span>PARLAT</span></button>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const infoEl = document.getElementById('info');
+    const progEl = document.getElementById('prog');
+    const nextBanner = document.getElementById('next-banner');
+
+    // Offscreen katmanlar (Araç Maskesi + Çamur + Köpük + Islaklık)
+    const VW = 760, VH = 440;
+    const carC = document.createElement('canvas'); carC.width = VW; carC.height = VH;
+    const carCtx = carC.getContext('2d');
+    const mudC = document.createElement('canvas'); mudC.width = VW; mudC.height = VH;
+    const mudCtx = mudC.getContext('2d');
+    const foamC = document.createElement('canvas'); foamC.width = VW; foamC.height = VH;
+    const foamCtx = foamC.getContext('2d');
+    const wetC = document.createElement('canvas'); wetC.width = VW; wetC.height = VH;
+    const wetCtx = wetC.getContext('2d');
+
+    const VEHICLES = [
+      { id: 'sport',  name: 'Kırmızı Spor Araba', main: '#ef4444', dark: '#991b1b', hi: '#fca5a5', kind: 'sport' },
+      { id: 'bus',    name: 'Sarı Okul Otobüsü',  main: '#facc15', dark: '#b45309', hi: '#fef08a', kind: 'bus' },
+      { id: 'police', name: 'Polis Arabası',      main: '#1d4ed8', dark: '#1e3a8a', hi: '#93c5fd', kind: 'police' },
+      { id: 'fire',   name: 'İtfaiye Kamyonu',    main: '#dc2626', dark: '#7f1d1d', hi: '#f87171', kind: 'fire' }
+    ];
+    let vehIdx = 0;
+    let tool = 'sponge';
+    let cleanPct = 0, mudPct = 100, foamPct = 0, wetPct = 0;
+    let celebrated = false;
+    let pointer = { x: 0, y: 0, down: false, active: false };
+    let particles = [], bubbles = [], sparkles = [];
+    let W = 1, H = 1, carRect = { x: 0, y: 0, w: VW, h: VH, s: 1 };
+
+    // Gerçekçi Ses Motoru (Köpük Ovma, Basınçlı Su, Kurulama, Korna, Kutlama)
+    let ac = null, lastSfx = 0;
+    function getAC() {
+      if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); }
+      if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+      return ac;
+    }
+    function playToolSfx(t) {
+      const a = getAC(); if (!a) return;
+      const now = a.currentTime;
+      if (now - lastSfx < 0.085) return;
+      lastSfx = now;
+      if (t === 'sponge') {
+        // Yumuşak köpüklü sünger ovma + minik baloncuk çıtırtısı
+        const dur = 0.09, buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / d.length) * Math.PI);
+        const s = a.createBufferSource(); s.buffer = buf;
+        const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100 + Math.random() * 500; bp.Q.value = 2.4;
+        const g = a.createGain(); g.gain.value = 0.14;
+        s.connect(bp); bp.connect(g); g.connect(a.destination); s.start(now);
+        if (Math.random() > 0.45) {
+          const o = a.createOscillator(), og = a.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(520 + Math.random() * 380, now);
+          o.frequency.exponentialRampToValueAtTime(1180, now + 0.05);
+          og.gain.setValueAtTime(0.06, now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          o.connect(og); og.connect(a.destination); o.start(now); o.stop(now + 0.065);
+        }
+      } else if (t === 'water') {
+        // Basınçlı su fıskiyesi
+        const dur = 0.11, buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.85;
+        const s = a.createBufferSource(); s.buffer = buf;
+        const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600 + Math.random() * 800; bp.Q.value = 0.9;
+        const g = a.createGain(); g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.03, now + dur);
+        s.connect(bp); bp.connect(g); g.connect(a.destination); s.start(now);
+      } else {
+        // Parlatma & kristal pırıltı
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = 'triangle';
+        const f = 880 + Math.random() * 760;
+        o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(f * 1.25, now + 0.09);
+        g.gain.setValueAtTime(0.07, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        o.connect(g); g.connect(a.destination); o.start(now); o.stop(now + 0.11);
+      }
+    }
+    function playWinFanfare() {
+      const a = getAC(); if (!a) return;
+      const now = a.currentTime;
+      // Mutlu çift korna + kutlama melodisi
+      [0, 0.2].forEach((st) => {
+        [440, 554.37].forEach((f) => {
+          const o = a.createOscillator(), g = a.createGain();
+          o.type = 'sawtooth'; o.frequency.value = f;
+          const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400;
+          g.gain.setValueAtTime(0.001, now + st); g.gain.exponentialRampToValueAtTime(0.11, now + st + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.001, now + st + 0.16);
+          o.connect(lp); lp.connect(g); g.connect(a.destination); o.start(now + st); o.stop(now + st + 0.18);
+        });
+      });
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.14, now + 0.42 + i * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.72 + i * 0.09);
+        o.connect(g); g.connect(a.destination); o.start(now + 0.42 + i * 0.09); o.stop(now + 0.75 + i * 0.09);
+      });
+    }
+
+    // Ultra Detaylı Metalik Araç Çizici
+    function drawVehicleToBuffer(v) {
+      const c = carCtx;
+      c.clearRect(0, 0, VW, VH);
+      c.save();
+
+      // Metalik gövde gradyanı
+      const bodyG = c.createLinearGradient(0, 120, 0, 340);
+      bodyG.addColorStop(0, v.hi);
+      bodyG.addColorStop(0.28, v.main);
+      bodyG.addColorStop(0.75, v.main);
+      bodyG.addColorStop(1, v.dark);
+
+      c.fillStyle = bodyG;
+      c.strokeStyle = 'rgba(0,0,0,0.22)';
+      c.lineWidth = 4;
+
+      if (v.kind === 'bus') {
+        roundRect(c, 85, 118, 590, 210, 32); c.fill(); c.stroke();
+        // Siyah okul otobüsü şeridi
+        c.fillStyle = '#1e293b'; c.fillRect(88, 232, 584, 22);
+        // Parlak camlar
+        for (let i = 0; i < 5; i++) drawWindow(c, 118 + i * 106, 144, 86, 72, 12);
+      } else if (v.kind === 'fire') {
+        roundRect(c, 82, 124, 415, 204, 22); c.fill(); c.stroke();
+        roundRect(c, 492, 140, 186, 188, 26); c.fill(); c.stroke();
+        // Beyaz şerit + gümüş merdiven
+        c.fillStyle = '#f8fafc'; c.fillRect(84, 244, 592, 20);
+        c.fillStyle = '#cbd5e1'; c.fillRect(98, 98, 390, 16); c.fillRect(98, 116, 390, 10);
+        for (let x = 116; x < 480; x += 32) { c.fillStyle = '#94a3b8'; c.fillRect(x, 98, 8, 28); }
+        drawWindow(c, 535, 158, 118, 72, 14);
+        // Tepe lambası
+        c.fillStyle = '#38bdf8'; roundRect(c, 558, 116, 48, 24, 10); c.fill();
+      } else {
+        // Spor & Polis Arabası
+        c.beginPath();
+        c.moveTo(76, 314);
+        c.quadraticCurveTo(68, 244, 134, 224);
+        c.lineTo(222, 146);
+        c.quadraticCurveTo(260, 124, 438, 124);
+        c.quadraticCurveTo(506, 124, 560, 206);
+        c.quadraticCurveTo(676, 214, 688, 268);
+        c.lineTo(688, 314);
+        c.quadraticCurveTo(688, 330, 660, 330);
+        c.lineTo(104, 330);
+        c.quadraticCurveTo(76, 330, 76, 314);
+        c.closePath(); c.fill(); c.stroke();
+        if (v.kind === 'police') {
+          // Beyaz polis kapıları & tepe çakarı
+          c.fillStyle = '#ffffff'; roundRect(c, 250, 214, 248, 104, 10); c.fill();
+          c.fillStyle = '#1d4ed8'; c.font = '900 28px Segoe UI'; c.textAlign = 'center'; c.fillText('POLİS', 374, 274);
+          c.fillStyle = '#ef4444'; roundRect(c, 326, 102, 46, 24, 8); c.fill();
+          c.fillStyle = '#3b82f6'; roundRect(c, 376, 102, 46, 24, 8); c.fill();
+        }
+        // Camlar
+        drawWindow(c, 238, 142, 144, 68, 14);
+        drawWindow(c, 396, 142, 132, 68, 14);
+      }
+
+      // Üst parlak boya yansıması
+      const gloss = c.createLinearGradient(0, 130, 0, 260);
+      gloss.addColorStop(0, 'rgba(255,255,255,0.42)');
+      gloss.addColorStop(0.5, 'rgba(255,255,255,0.08)');
+      gloss.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gloss;
+      roundRect(c, 120, 224, 520, 42, 20); c.fill();
+
+      // Farlar & Krom tampon
+      c.fillStyle = '#fef08a'; c.beginPath(); c.ellipse(664, 264, 18, 14, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fb7185'; c.beginPath(); c.ellipse(92, 264, 12, 16, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#e2e8f0'; roundRect(c, 64, 306, 636, 20, 10); c.fill();
+
+      // Gerçekçi alaşımlı jantlı lastikler
+      drawWheel(c, 204, 332, 58);
+      drawWheel(c, 558, 332, 58);
+      c.restore();
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+    }
+    function drawWindow(c, x, y, w, h, r) {
+      const g = c.createLinearGradient(x, y, x + w, y + h);
+      g.addColorStop(0, '#bae6fd'); g.addColorStop(0.45, '#38bdf8'); g.addColorStop(1, '#0284c7');
+      c.fillStyle = g; roundRect(c, x, y, w, h, r); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 3; c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.35)';
+      c.beginPath(); c.moveTo(x + 14, y + 6); c.lineTo(x + 42, y + 6); c.lineTo(x + 18, y + h - 6); c.lineTo(x + 6, y + h - 6); c.closePath(); c.fill();
+    }
+    function drawWheel(c, cx, cy, r) {
+      c.save();
+      c.fillStyle = '#1e293b'; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#0f172a'; c.lineWidth = 6; c.stroke();
+      const rimG = c.createRadialGradient(cx - 8, cy - 8, 6, cx, cy, r * 0.62);
+      rimG.addColorStop(0, '#f8fafc'); rimG.addColorStop(0.65, '#cbd5e1'); rimG.addColorStop(1, '#64748b');
+      c.fillStyle = rimG; c.beginPath(); c.arc(cx, cy, r * 0.6, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#475569'; c.lineWidth = 4;
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * r * 0.54, cy + Math.sin(a) * r * 0.54); c.stroke();
+      }
+      c.fillStyle = '#e2e8f0'; c.beginPath(); c.arc(cx, cy, r * 0.16, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+
+    // Gerçekçi Çamur Lekeleri Üret (Sadece aracın üstüne maskeli!)
+    function applyMud() {
+      celebrated = false;
+      nextBanner.classList.remove('show');
+      mudCtx.clearRect(0, 0, VW, VH);
+      foamCtx.clearRect(0, 0, VW, VH);
+      wetCtx.clearRect(0, 0, VW, VH);
+
+      mudCtx.save();
+      const mudCols = ['#6b4226', '#7c4d2b', '#54321a', '#8d5b34'];
+      for (let i = 0; i < 95; i++) {
+        const mx = 85 + Math.random() * 590;
+        const my = 140 + Math.random() * 215;
+        const mr = 18 + Math.random() * 34;
+        mudCtx.fillStyle = mudCols[i % mudCols.length];
+        mudCtx.beginPath();
+        mudCtx.ellipse(mx, my, mr, mr * (0.65 + Math.random() * 0.5), Math.random() * 3, 0, Math.PI * 2);
+        mudCtx.fill();
+        // Sıçrama damlaları
+        for (let k = 0; k < 3; k++) {
+          mudCtx.beginPath();
+          mudCtx.arc(mx + (Math.random() - 0.5) * mr * 2.2, my + (Math.random() - 0.5) * mr * 2, 3 + Math.random() * 6, 0, Math.PI * 2);
+          mudCtx.fill();
+        }
+      }
+      // Sadece araç siluetinin içinde kalsın
+      mudCtx.globalCompositeOperation = 'destination-in';
+      mudCtx.drawImage(carC, 0, 0);
+      mudCtx.restore();
+
+      setTool('sponge');
+      measureCleanliness();
+    }
+
+    function loadVehicle(idx) {
+      vehIdx = (idx + VEHICLES.length) % VEHICLES.length;
+      drawVehicleToBuffer(VEHICLES[vehIdx]);
+      applyMud();
+    }
+
+    const toolBtns = document.querySelectorAll('.tool-btn');
+    function setTool(t) {
+      tool = t;
+      toolBtns.forEach((b) => {
+        b.classList.toggle('active', b.dataset.tool === t);
+        b.classList.remove('suggest');
+      });
+      if (t === 'sponge') infoEl.textContent = '🧽 Süngerle çamurları köpükle!';
+      else if (t === 'water') infoEl.textContent = '🚿 Su fıskiyesiyle köpükleri durula!';
+      else infoEl.textContent = '✨ Havluyla kurulayıp pırıl pırıl yap!';
+    }
+    toolBtns.forEach((b) => b.addEventListener('click', () => { getAC(); setTool(b.dataset.tool); }));
+    document.getElementById('btn-mud').addEventListener('click', () => { getAC(); applyMud(); });
+    document.getElementById('btn-car').addEventListener('click', () => { getAC(); loadVehicle(vehIdx + 1); });
+    document.getElementById('next-btn').addEventListener('click', () => { getAC(); loadVehicle(vehIdx + 1); });
+
+    // Temizlik ölçümü (hafif örnekleme -> 60 FPS!)
+    let measureTick = 0;
+    function measureCleanliness() {
+      const carD = carCtx.getImageData(0, 0, VW, VH).data;
+      const mudD = mudCtx.getImageData(0, 0, VW, VH).data;
+      const foamD = foamCtx.getImageData(0, 0, VW, VH).data;
+      const wetD = wetCtx.getImageData(0, 0, VW, VH).data;
+      let carPx = 0, mudPx = 0, foamPx = 0, wetPx = 0;
+      for (let i = 3; i < carD.length; i += 64) {
+        if (carD[i] > 100) {
+          carPx++;
+          if (mudD[i] > 60) mudPx++;
+          if (foamD[i] > 60) foamPx++;
+          if (wetD[i] > 45) wetPx++;
+        }
+      }
+      mudPct = carPx ? (mudPx / carPx) * 100 : 0;
+      foamPct = carPx ? (foamPx / carPx) * 100 : 0;
+      wetPct = carPx ? (wetPx / carPx) * 100 : 0;
+
+      // Toplam ilerleme: Çamur temizleme (%50) + Köpük durulama (%30) + Kurulama (%20)
+      const s1 = Math.max(0, Math.min(1, (55 - mudPct) / 48));
+      const s2 = mudPct < 10 ? Math.max(0, Math.min(1, (35 - foamPct) / 30)) : 0;
+      const s3 = (mudPct < 10 && foamPct < 8) ? Math.max(0, Math.min(1, (22 - wetPct) / 18)) : 0;
+      cleanPct = Math.round((s1 * 55 + s2 * 30 + s3 * 15));
+      progEl.style.width = Math.min(100, cleanPct) + '%';
+
+      // Akıllı sonraki adım önerisi (parlayan buton)
+      toolBtns.forEach((b) => b.classList.remove('suggest'));
+      if (mudPct < 9 && foamPct > 10 && tool === 'sponge') {
+        document.querySelector('[data-tool="water"]').classList.add('suggest');
+        infoEl.textContent = '🚿 Harika! Şimdi suyla durula!';
+      } else if (mudPct < 9 && foamPct < 7 && wetPct > 6 && tool === 'water') {
+        document.querySelector('[data-tool="towel"]').classList.add('suggest');
+        infoEl.textContent = '✨ Süper! Şimdi havluyla parlat!';
+      } else if (mudPct < 8 && foamPct < 6 && wetPct < 6 && !celebrated) {
+        celebrated = true;
+        progEl.style.width = '100%';
+        infoEl.textContent = '🎉 ' + VEHICLES[vehIdx].name + ' PIRIL PIRIL!';
+        playWinFanfare();
+        for (let i = 0; i < 36; i++) {
+          sparkles.push({
+            x: carRect.x + Math.random() * carRect.w,
+            y: carRect.y + Math.random() * carRect.h,
+            r: 8 + Math.random() * 14, life: 1.4, maxLife: 1.4
+          });
+        }
+        setTimeout(() => nextBanner.classList.add('show'), 550);
+      }
+    }
+
+    function applyToolAt(sx, sy) {
+      const vx = (sx - carRect.x) / carRect.s;
+      const vy = (sy - carRect.y) / carRect.s;
+      if (vx < -50 || vx > VW + 50 || vy < -50 || vy > VH + 50) return;
+      playToolSfx(tool);
+
+      if (tool === 'sponge') {
+        // Çamuru temizle + parlak beyaz köpük bırak
+        mudCtx.save();
+        mudCtx.globalCompositeOperation = 'destination-out';
+        const g = mudCtx.createRadialGradient(vx, vy, 8, vx, vy, 54);
+        g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        mudCtx.fillStyle = g; mudCtx.beginPath(); mudCtx.arc(vx, vy, 54, 0, Math.PI * 2); mudCtx.fill();
+        mudCtx.restore();
+
+        foamCtx.save();
+        for (let i = 0; i < 4; i++) {
+          const fx = vx + (Math.random() - 0.5) * 52, fy = vy + (Math.random() - 0.5) * 52, fr = 12 + Math.random() * 18;
+          const fg = foamCtx.createRadialGradient(fx - fr * 0.3, fy - fr * 0.3, 2, fx, fy, fr);
+          fg.addColorStop(0, 'rgba(255,255,255,0.96)'); fg.addColorStop(0.75, 'rgba(224,242,254,0.85)'); fg.addColorStop(1, 'rgba(186,230,253,0)');
+          foamCtx.fillStyle = fg; foamCtx.beginPath(); foamCtx.arc(fx, fy, fr, 0, Math.PI * 2); foamCtx.fill();
+        }
+        foamCtx.globalCompositeOperation = 'destination-in';
+        foamCtx.drawImage(carC, 0, 0);
+        foamCtx.restore();
+
+        for (let i = 0; i < 2; i++) {
+          bubbles.push({ x: sx + (Math.random() - 0.5) * 34, y: sy + (Math.random() - 0.5) * 34, r: 5 + Math.random() * 9, vy: -35 - Math.random() * 40, life: 1.0 });
+        }
+      } else if (tool === 'water') {
+        // Köpüğü ve kalan çamuru basınçlı suyla durula + su damlacıkları bırak
+        [foamCtx, mudCtx].forEach((mCtx) => {
+          mCtx.save();
+          mCtx.globalCompositeOperation = 'destination-out';
+          const g = mCtx.createRadialGradient(vx, vy, 12, vx, vy, 66);
+          g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+          mCtx.fillStyle = g; mCtx.beginPath(); mCtx.arc(vx, vy, 66, 0, Math.PI * 2); mCtx.fill();
+          mCtx.restore();
+        });
+        wetCtx.save();
+        for (let i = 0; i < 3; i++) {
+          const wx = vx + (Math.random() - 0.5) * 56, wy = vy + (Math.random() - 0.5) * 56;
+          wetCtx.fillStyle = 'rgba(186,230,253,0.68)';
+          wetCtx.beginPath(); wetCtx.ellipse(wx, wy, 6, 9, 0, 0, Math.PI * 2); wetCtx.fill();
+        }
+        wetCtx.globalCompositeOperation = 'destination-in';
+        wetCtx.drawImage(carC, 0, 0);
+        wetCtx.restore();
+
+        for (let i = 0; i < 5; i++) {
+          const a = Math.random() * Math.PI * 2, spd = 60 + Math.random() * 140;
+          particles.push({ x: sx, y: sy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 40, r: 3 + Math.random() * 4, life: 0.48 });
+        }
+      } else {
+        // Havlu & Parlatma
+        [wetCtx, foamCtx].forEach((mCtx) => {
+          mCtx.save();
+          mCtx.globalCompositeOperation = 'destination-out';
+          mCtx.beginPath(); mCtx.arc(vx, vy, 68, 0, Math.PI * 2); mCtx.fill();
+          mCtx.restore();
+        });
+        if (Math.random() > 0.35) {
+          sparkles.push({ x: sx + (Math.random() - 0.5) * 44, y: sy + (Math.random() - 0.5) * 44, r: 7 + Math.random() * 10, life: 0.65, maxLife: 0.65 });
+        }
+      }
+
+      if (++measureTick % 6 === 0) measureCleanliness();
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      getAC();
+      pointer.down = pointer.active = true; pointer.x = e.clientX; pointer.y = e.clientY;
+      applyToolAt(e.clientX, e.clientY);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      pointer.active = true; pointer.x = e.clientX; pointer.y = e.clientY;
+      if (pointer.down) applyToolAt(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointerup', () => { if (pointer.down) { pointer.down = false; measureCleanliness(); } });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const availW = W * 0.9, availH = H * 0.6;
+      const s = Math.min(availW / VW, availH / VH);
+      carRect = { w: VW * s, h: VH * s, x: (W - VW * s) * 0.5, y: (H - VH * s) * 0.52, s };
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    loadVehicle(0);
+
+    let lastT = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+
+      // Aydınlık Fayanslı Oto Yıkama İstasyonu Arka Planı
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#7dd3fc'); bg.addColorStop(0.62, '#e0f2fe');
+      bg.addColorStop(0.63, '#94a3b8'); bg.addColorStop(1, '#64748b');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+      // Fayans çizgileri
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.5;
+      const tile = 48;
+      for (let x = 0; x < W; x += tile) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H * 0.62); ctx.stroke(); }
+      for (let y = 0; y < H * 0.62; y += tile) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+      // Araç altı yumuşak zemin gölgesi
+      ctx.fillStyle = 'rgba(15,23,42,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(carRect.x + carRect.w * 0.5, carRect.y + carRect.h * 0.89, carRect.w * 0.44, carRect.h * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Araç + Çamur + Köpük + Su Damlacıkları Katmanları
+      ctx.drawImage(carC, carRect.x, carRect.y, carRect.w, carRect.h);
+      ctx.drawImage(mudC, carRect.x, carRect.y, carRect.w, carRect.h);
+      ctx.drawImage(foamC, carRect.x, carRect.y, carRect.w, carRect.h);
+      ctx.drawImage(wetC, carRect.x, carRect.y, carRect.w, carRect.h);
+
+      // Su fıskiyesi huzmesi
+      if (pointer.down && tool === 'water') {
+        const g = ctx.createLinearGradient(pointer.x + 80, pointer.y + 80, pointer.x, pointer.y);
+        g.addColorStop(0, 'rgba(56,189,248,0.85)'); g.addColorStop(1, 'rgba(224,242,254,0.2)');
+        ctx.strokeStyle = g; ctx.lineWidth = 16; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(pointer.x + 76, pointer.y + 76); ctx.lineTo(pointer.x, pointer.y); ctx.stroke();
+      }
+
+      // Köpük baloncukları
+      for (let i = bubbles.length - 1; i >= 0; i--) {
+        const b = bubbles[i]; b.y += b.vy * dt; b.life -= dt;
+        if (b.life <= 0) { bubbles.splice(i, 1); continue; }
+        ctx.save(); ctx.globalAlpha = b.life;
+        ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Su sıçramaları
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]; p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.fillStyle = 'rgba(56,189,248,' + Math.min(1, p.life * 2) + ')';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Parıltı yıldızları
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const s = sparkles[i]; s.life -= dt;
+        if (s.life <= 0) { sparkles.splice(i, 1); continue; }
+        const sc = Math.sin((s.life / s.maxLife) * Math.PI);
+        ctx.save(); ctx.translate(s.x, s.y); ctx.scale(sc, sc);
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const rad = k % 2 === 0 ? s.r : s.r * 0.32, ang = (k / 8) * Math.PI * 2;
+          if (k === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        }
+        ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+
+      // Aktif alet imleci (Sünger / Fıskiye / Havlu)
+      if (pointer.active) {
+        ctx.font = '46px Segoe UI Emoji'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(tool === 'sponge' ? '🧽' : tool === 'water' ? '🚿' : '✨', pointer.x, pointer.y);
+      }
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
