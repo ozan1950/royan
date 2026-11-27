@@ -1389,16 +1389,17 @@
 
     const renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: !isMobile || (window.devicePixelRatio || 1) < 2,
+      antialias: true,
       powerPreference: 'high-performance',
       alpha: false
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.2 : 1.75));
+    // Mobilde de keskin Retina HD çözünürlük (2.0x + antialias: true -> Bulanıklık ve tırtıklanma sıfır!)
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.0));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.98;
-    // Mobilde 60 FPS kilidi için çift geçişli shadowMap kapalı (altında hızlı yumuşak gölge var!)
+    renderer.toneMappingExposure = 1.02;
+    const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4);
     renderer.shadowMap.enabled = !isMobile;
     if (!isMobile) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -1759,23 +1760,24 @@
     terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     terrainGeo.computeVertexNormals();
 
-    // ULTRA GERÇEKÇİ PÜRÜZSÜZ ARAZİ (Düz üçgenler yok + prosedürel mikro doku!)
+    // ULTRA GERÇEKÇİ PÜRÜZSÜZ ARAZİ (Yumuşak organik mikro doku + Anizotropik keskinlik!)
     const gTexCanvas = document.createElement('canvas');
     gTexCanvas.width = 256; gTexCanvas.height = 256;
     const gCtx = gTexCanvas.getContext('2d');
-    gCtx.fillStyle = '#e8e8e8';
+    gCtx.fillStyle = '#f0f0f0';
     gCtx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 4200; i++) {
+    for (let i = 0; i < 1600; i++) {
       const gx = (i * 73) % 256;
       const gy = (i * 137 + Math.floor(i / 256) * 29) % 256;
-      const shade = 212 + ((i * 31) % 40);
-      gCtx.fillStyle = `rgb(${shade},${shade},${shade})`;
-      gCtx.fillRect(gx, gy, 2 + (i % 3), 2 + ((i * 7) % 3));
+      const shade = 232 + ((i * 17) % 22);
+      gCtx.fillStyle = `rgba(${shade},${shade},${shade},0.55)`;
+      gCtx.fillRect(gx, gy, 4 + (i % 5), 4 + ((i * 7) % 5));
     }
     const groundDetailTex = new THREE.CanvasTexture(gTexCanvas);
     groundDetailTex.wrapS = THREE.RepeatWrapping;
     groundDetailTex.wrapT = THREE.RepeatWrapping;
-    groundDetailTex.repeat.set(58, 44);
+    groundDetailTex.repeat.set(36, 28);
+    groundDetailTex.anisotropy = maxAniso;
     groundDetailTex.encoding = THREE.sRGBEncoding;
 
     const terrainMesh = new THREE.Mesh(
@@ -2030,6 +2032,7 @@
       paintAmedFlagBase(null);
 
       const amedTex = new THREE.CanvasTexture(flagCanvas);
+      amedTex.anisotropy = maxAniso;
       amedTex.encoding = THREE.sRGBEncoding;
       const logoImg = new Image();
       logoImg.onload = () => { paintAmedFlagBase(logoImg); amedTex.needsUpdate = true; };
@@ -2198,6 +2201,7 @@
     rdCtx.fillStyle = '#ffd43b'; rdCtx.fillRect(122, 24, 12, 118);
     const roadTex = new THREE.CanvasTexture(roadTexCanvas);
     roadTex.wrapS = THREE.RepeatWrapping; roadTex.wrapT = THREE.RepeatWrapping;
+    roadTex.anisotropy = maxAniso;
     roadTex.encoding = THREE.sRGBEncoding;
     const roadMat = new THREE.MeshLambertMaterial({
       map: roadTex,
