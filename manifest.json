@@ -1,6 +1,6 @@
 {
-  "name": "Royan'ın Oyun Alanı",
-  "short_name": "Royan Oyun",
+  "name": "Royan",
+  "short_name": "Royan",
   "description": "Royan için 3D araba, çiftlik ve eğlenceli çocuk oyunları alanı",
   "start_url": "./",
   "scope": "./",
