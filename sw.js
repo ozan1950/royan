@@ -1,8 +1,15 @@
-const CACHE_NAME = 'royan-oyun-alani-v15';
+const CACHE_NAME = 'royan-oyun-alani-v16';
 const CORE_ASSETS = [
   './',
   './index.html',
   './oyunlar/araba.html',
+  './oyunlar/balon.html',
+  './oyunlar/hayvanlar.html',
+  './oyunlar/eslestirme.html',
+  './oyunlar/muzik.html',
+  './oyunlar/boyama.html',
+  './oyunlar/tren.html',
+  './oyunlar/bateri.html',
   './manifest.json',
   './icon.svg',
   './amedspor-logo.png',

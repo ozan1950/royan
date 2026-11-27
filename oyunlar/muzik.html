@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#5f3dc4" />
+  <title>Renkli Ksilofon & Piyano - Royan</title>
+  <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(circle at 50% 20%, #3b2d7a 0%, #1d1545 65%, #110b2b 100%);
+      touch-action: none;
+    }
+    #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+    .stage {
+      position: relative; z-index: 10; width: 100%; height: 100dvh;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top, 12px)) 14px max(18px, env(safe-area-inset-bottom, 18px));
+    }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .btn {
+      width: 54px; height: 54px; border-radius: 50%; border: 4px solid #fff;
+      font-size: 26px; display: flex; align-items: center; justify-content: center;
+      text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+      transition: transform 0.12s ease;
+    }
+    .btn:active { transform: scale(0.88); }
+    .home-btn { background: linear-gradient(180deg, #ff922b, #f76707); }
+    .inst-btn {
+      width: auto; border-radius: 999px; padding: 0 18px; gap: 8px;
+      background: linear-gradient(180deg, #ffe066, #fab005); color: #1f2937;
+      font-size: 16px; font-weight: 900;
+    }
+    .title {
+      color: #fff; font-size: clamp(18px, 4.5vw, 28px); font-weight: 900;
+      text-shadow: 0 3px 12px rgba(0,0,0,0.45);
+    }
+    .keys-wrap {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      gap: clamp(6px, 1.8vw, 14px);
+      padding: 16px 4px;
+      max-width: 1040px; width: 100%; margin: 0 auto;
+    }
+    .key {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      border-radius: 20px; border: 4px solid rgba(255,255,255,0.85);
+      padding: 14px 4px; cursor: pointer; position: relative;
+      box-shadow: 0 12px 0 rgba(0,0,0,0.32), 0 16px 28px rgba(0,0,0,0.4), inset 0 6px 12px rgba(255,255,255,0.45);
+      transition: transform 0.07s ease, filter 0.07s ease, box-shadow 0.07s ease;
+    }
+    .key.hit {
+      transform: translateY(8px) scale(0.97);
+      filter: brightness(1.22);
+      box-shadow: 0 4px 0 rgba(0,0,0,0.32), 0 0 28px rgba(255,255,255,0.7);
+    }
+    .screw {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff, #adb5bd 60%, #495057);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.4);
+    }
+    .note-lbl {
+      font-size: clamp(16px, 4vw, 26px); font-weight: 900; color: #fff;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.35);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fx"></canvas>
+  <div class="stage">
+    <div class="top-bar">
+      <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
+      <div class="title">🎵 Royan'ın Müzik Bahçesi</div>
+      <button class="btn inst-btn" id="btn-inst" type="button">🎹 Ksilofon</button>
+    </div>
+    <div class="keys-wrap" id="keys"></div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    const NOTES = [
+      { lbl: 'DO',  freq: 261.63, col: 'linear-gradient(180deg,#ff6b6b,#e03131)', hex: '#ff6b6b', h: 96 },
+      { lbl: 'RE',  freq: 293.66, col: 'linear-gradient(180deg,#ffa94d,#f76707)', hex: '#ffa94d', h: 91 },
+      { lbl: 'Mİ',  freq: 329.63, col: 'linear-gradient(180deg,#ffe066,#f08c00)', hex: '#ffe066', h: 86 },
+      { lbl: 'FA',  freq: 349.23, col: 'linear-gradient(180deg,#69db7c,#2f9e44)', hex: '#69db7c', h: 81 },
+      { lbl: 'SOL', freq: 392.00, col: 'linear-gradient(180deg,#3bc9db,#0c8599)', hex: '#3bc9db', h: 76 },
+      { lbl: 'LA',  freq: 440.00, col: 'linear-gradient(180deg,#4dabf7,#1971c2)', hex: '#4dabf7', h: 71 },
+      { lbl: 'Sİ',  freq: 493.88, col: 'linear-gradient(180deg,#9775fa,#6741d9)', hex: '#9775fa', h: 66 },
+      { lbl: 'DO',  freq: 523.25, col: 'linear-gradient(180deg,#f783ac,#c2255c)', hex: '#f783ac', h: 61 }
+    ];
+
+    let inst = 'xylo'; // 'xylo' | 'piano'
+    let audioCtx = null;
+
+    function playAcousticNote(freq) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+
+      if (inst === 'xylo') {
+        // Gerçekçi ahşap/metalik ksilofon akustiği (temel + 3. harmonik tınlama + tokmak vuruşu)
+        const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator();
+        const g1 = audioCtx.createGain(), g2 = audioCtx.createGain();
+        o1.type = 'sine'; o2.type = 'triangle';
+        o1.frequency.setValueAtTime(freq * 2, now);
+        o2.frequency.setValueAtTime(freq * 6, now);
+        g1.gain.setValueAtTime(0.001, now);
+        g1.gain.linearRampToValueAtTime(0.32, now + 0.006);
+        g1.gain.exponentialRampToValueAtTime(0.0008, now + 0.85);
+        g2.gain.setValueAtTime(0.14, now);
+        g2.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
+        o1.connect(g1); g1.connect(audioCtx.destination);
+        o2.connect(g2); g2.connect(audioCtx.destination);
+        o1.start(now); o2.start(now);
+        o1.stop(now + 0.88); o2.stop(now + 0.16);
+      } else {
+        // Gerçekçi Kuyruklu Piyano akustiği (zengin harmonikler + yumuşak tel sönümü)
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(freq * 9, now);
+        filter.frequency.exponentialRampToValueAtTime(freq * 2.2, now + 1.1);
+        const master = audioCtx.createGain();
+        master.gain.setValueAtTime(0.001, now);
+        master.gain.linearRampToValueAtTime(0.28, now + 0.012);
+        master.gain.exponentialRampToValueAtTime(0.0008, now + 1.45);
+        filter.connect(master); master.connect(audioCtx.destination);
+        [1, 2, 3, 4].forEach((h, i) => {
+          const o = audioCtx.createOscillator(), hg = audioCtx.createGain();
+          o.type = i === 0 ? 'triangle' : 'sine';
+          o.frequency.setValueAtTime(freq * h + (i === 1 ? 0.4 : 0), now);
+          hg.gain.value = [1.0, 0.42, 0.18, 0.08][i];
+          o.connect(hg); hg.connect(filter);
+          o.start(now); o.stop(now + 1.5);
+        });
+      }
+    }
+
+    // Parlayan nota parçacıkları
+    const fx = document.getElementById('fx');
+    const ctx = fx.getContext('2d');
+    let W = 0, H = 0, DPR = 1;
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+      W = window.innerWidth; H = window.innerHeight;
+      fx.width = Math.round(W * DPR); fx.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    resize(); window.addEventListener('resize', resize);
+
+    const sparks = [];
+    function emitNoteFX(x, y, hex) {
+      const syms = ['🎵', '🎶', '⭐', '✨'];
+      sparks.push({ x, y, vx: (Math.random() - 0.5) * 60, vy: -140, sym: syms[Math.floor(Math.random() * syms.length)], life: 1.1 });
+      for (let i = 0; i < 10; i++) {
+        const a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 140;
+        sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, r: 4 + Math.random() * 4, col: hex, life: 0.7 });
+      }
+    }
+
+    const keysEl = document.getElementById('keys');
+    NOTES.forEach((n) => {
+      const k = document.createElement('div');
+      k.className = 'key';
+      k.style.background = n.col;
+      k.style.height = n.h + '%';
+      k.innerHTML = `<div class="screw"></div><div class="note-lbl">${n.lbl}</div><div class="screw"></div>`;
+      k.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        playAcousticNote(n.freq);
+        k.classList.add('hit');
+        setTimeout(() => k.classList.remove('hit'), 150);
+        const r = k.getBoundingClientRect();
+        emitNoteFX(r.left + r.width * 0.5, r.top + r.height * 0.35, n.hex);
+      }, { passive: false });
+      keysEl.appendChild(k);
+    });
+
+    document.getElementById('btn-inst').addEventListener('click', () => {
+      inst = inst === 'xylo' ? 'piano' : 'xylo';
+      document.getElementById('btn-inst').textContent = inst === 'xylo' ? '🎹 Ksilofon' : '🎼 Piyano';
+    });
+
+    let last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      ctx.clearRect(0, 0, W, H);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i]; s.life -= dt;
+        if (s.life <= 0) { sparks.splice(i, 1); continue; }
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        ctx.globalAlpha = Math.max(0, s.life);
+        if (s.sym) {
+          ctx.font = '34px Segoe UI Emoji, Apple Color Emoji, sans-serif';
+          ctx.fillText(s.sym, s.x, s.y);
+        } else {
+          ctx.fillStyle = s.col;
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>

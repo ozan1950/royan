@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2f9e44" />
+  <title>Hayvan Çiftliği & Gerçek Sesler - Royan</title>
+  <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      min-height: 100%; width: 100%;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(180deg, #2196f3 0%, #64b5f6 38%, #66bb6a 39%, #2e7d32 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+    .wrap {
+      max-width: 980px; margin: 0 auto;
+      padding: max(12px, env(safe-area-inset-top, 12px)) 14px max(22px, env(safe-area-inset-bottom, 22px));
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+    }
+    .top-bar {
+      width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .btn {
+      width: 54px; height: 54px; border-radius: 50%; border: 4px solid #fff;
+      font-size: 26px; display: flex; align-items: center; justify-content: center;
+      text-decoration: none; cursor: pointer; box-shadow: 0 6px 14px rgba(0,0,0,0.24);
+      transition: transform 0.12s ease; flex: 0 0 auto;
+    }
+    .btn:active { transform: scale(0.88); }
+    .home-btn { background: linear-gradient(180deg, #ff922b, #f76707); }
+    .quiz-btn {
+      width: auto; border-radius: 999px; padding: 0 18px; gap: 8px;
+      background: linear-gradient(180deg, #ffe066, #fab005); color: #1f2937;
+      font-size: 16px; font-weight: 900;
+    }
+    .quiz-btn.active { background: linear-gradient(180deg, #69db7c, #2f9e44); color: #fff; }
+    .banner {
+      background: rgba(255,255,255,0.95); border: 4px solid #ffd43b; border-radius: 999px;
+      padding: 8px 22px; font-size: clamp(16px, 4vw, 22px); font-weight: 900; color: #1b4332;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.18); text-align: center;
+    }
+    .grid {
+      width: 100%; display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(10px, 2.8vw, 18px);
+    }
+    .animal-card {
+      position: relative; border-radius: 26px; border: 5px solid #ffffff;
+      padding: clamp(12px, 3vw, 20px) 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      cursor: pointer; box-shadow: 0 12px 24px rgba(0,40,20,0.26), inset 0 -6px 0 rgba(0,0,0,0.12);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .animal-card:active { transform: scale(0.92); }
+    .animal-card.speaking {
+      animation: animalHop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 0 0 5px #ffd43b, 0 16px 30px rgba(0,0,0,0.3);
+    }
+    @keyframes animalHop {
+      0% { transform: scale(1) translateY(0); }
+      35% { transform: scale(1.12) translateY(-14px) rotate(-3deg); }
+      70% { transform: scale(0.97) translateY(2px) rotate(2deg); }
+      100% { transform: scale(1) translateY(0); }
+    }
+    .emoji { font-size: clamp(50px, 14vw, 82px); line-height: 1; filter: drop-shadow(0 6px 8px rgba(0,0,0,0.22)); }
+    .name { font-size: clamp(15px, 3.8vw, 22px); font-weight: 900; color: #fff; text-shadow: 0 2px 5px rgba(0,0,0,0.28); }
+    .sound-tag {
+      background: rgba(255,255,255,0.28); color: #fff; font-weight: 800;
+      font-size: clamp(11px, 2.6vw, 14px); padding: 2px 10px; border-radius: 999px;
+    }
+    @media (orientation: landscape) and (max-height: 520px) {
+      .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+      .emoji { font-size: 46px; }
+      .name { font-size: 14px; }
+      .animal-card { padding: 10px 6px; border-width: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
+      <div class="banner" id="banner">🐾 Hayvana dokun, gerçek sesini dinle!</div>
+      <button class="btn quiz-btn" id="btn-quiz" type="button">❓ Bilmece</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    const ANIMALS = [
+      { id: 'cow',      name: 'İnek',    sound: 'Möööö!',   emoji: '🐄', bg: 'linear-gradient(160deg,#4dabf7,#1c7ed6)', url: 'https://assets.mixkit.co/active_storage/sfx/1751/1751-preview.mp3' },
+      { id: 'horse',    name: 'At',      sound: 'İhahaha!', emoji: '🐎', bg: 'linear-gradient(160deg,#ffa94d,#d9480f)', url: 'https://assets.mixkit.co/active_storage/sfx/85/85-preview.mp3' },
+      { id: 'sheep',    name: 'Koyun',   sound: 'Meeee!',   emoji: '🐑', bg: 'linear-gradient(160deg,#69db7c,#2b8a3e)', url: 'https://assets.mixkit.co/active_storage/sfx/1741/1741-preview.mp3' },
+      { id: 'chicken',  name: 'Tavuk',   sound: 'Gıt Gıdak!', emoji: '🐔', bg: 'linear-gradient(160deg,#ff8787,#e03131)', url: 'https://assets.mixkit.co/active_storage/sfx/2462/2462-preview.mp3' },
+      { id: 'duck',     name: 'Ördek',   sound: 'Vak Vak!', emoji: '🦆', bg: 'linear-gradient(160deg,#ffd43b,#f08c00)', url: 'https://assets.mixkit.co/active_storage/sfx/1014/1014-preview.mp3' },
+      { id: 'cat',      name: 'Kedi',    sound: 'Miyav!',   emoji: '🐱', bg: 'linear-gradient(160deg,#f783ac,#c2255c)', url: 'https://assets.mixkit.co/active_storage/sfx/93/93-preview.mp3' },
+      { id: 'dog',      name: 'Köpek',   sound: 'Hav Hav!', emoji: '🐶', bg: 'linear-gradient(160deg,#cc5de8,#862e9c)', url: 'https://assets.mixkit.co/active_storage/sfx/1/1-preview.mp3' },
+      { id: 'lion',     name: 'Aslan',   sound: 'Roooar!',  emoji: '🦁', bg: 'linear-gradient(160deg,#ff922b,#c92a2a)', url: 'https://assets.mixkit.co/active_storage/sfx/6/6-preview.mp3' },
+      { id: 'elephant', name: 'Fil',     sound: 'Puuuuv!',  emoji: '🐘', bg: 'linear-gradient(160deg,#3bc9db,#0b7285)', url: 'https://assets.mixkit.co/active_storage/sfx/224/224-preview.mp3' }
+    ];
+
+    const audios = {};
+    let activeAudio = null;
+    ANIMALS.forEach((a) => {
+      const au = new Audio(a.url);
+      au.preload = 'auto';
+      audios[a.id] = au;
+    });
+
+    function playAnimal(a) {
+      if (activeAudio) { try { activeAudio.pause(); activeAudio.currentTime = 0; } catch (e) {} }
+      const clip = audios[a.id].cloneNode();
+      clip.volume = 0.95;
+      activeAudio = clip;
+      clip.play().catch(() => {});
+    }
+
+    let audioCtx = null;
+    function playWinChime() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, now + i * 0.08);
+        g.gain.setValueAtTime(0.14, now + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.25);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.26);
+      });
+    }
+
+    let quizMode = false;
+    let targetAnimal = null;
+    const banner = document.getElementById('banner');
+    const quizBtn = document.getElementById('btn-quiz');
+
+    function nextQuiz() {
+      targetAnimal = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+      banner.textContent = '🔊 Bu ses hangi hayvanın? (' + targetAnimal.sound + ')';
+      playAnimal(targetAnimal);
+    }
+
+    quizBtn.addEventListener('click', () => {
+      quizMode = !quizMode;
+      quizBtn.classList.toggle('active', quizMode);
+      quizBtn.textContent = quizMode ? '🔊 Tekrar Dinle' : '❓ Bilmece';
+      if (quizMode) nextQuiz();
+      else { targetAnimal = null; banner.textContent = '🐾 Hayvana dokun, gerçek sesini dinle!'; }
+    });
+
+    banner.addEventListener('click', () => { if (quizMode && targetAnimal) playAnimal(targetAnimal); });
+
+    const grid = document.getElementById('grid');
+    ANIMALS.forEach((a) => {
+      const card = document.createElement('button');
+      card.className = 'animal-card';
+      card.style.background = a.bg;
+      card.innerHTML = `<div class="emoji">${a.emoji}</div><div class="name">${a.name}</div><div class="sound-tag">${a.sound}</div>`;
+      card.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        card.classList.remove('speaking'); void card.offsetWidth; card.classList.add('speaking');
+        if (quizMode && targetAnimal) {
+          if (a.id === targetAnimal.id) {
+            playWinChime();
+            banner.textContent = '🎉 Aferin Royan! ' + a.emoji + ' ' + a.name + '!';
+            setTimeout(() => { if (quizMode) nextQuiz(); }, 1500);
+          } else {
+            playAnimal(a);
+            banner.textContent = 'Bu ' + a.emoji + ' ' + a.name + '! Tekrar dene: ' + targetAnimal.sound;
+          }
+        } else {
+          playAnimal(a);
+          banner.textContent = a.emoji + ' ' + a.name + ': ' + a.sound;
+        }
+      }, { passive: false });
+      grid.appendChild(card);
+    });
+  })();
+  </script>
+</body>
+</html>

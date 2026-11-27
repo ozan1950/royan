@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e88e5" />
+  <title>Renkli Balonlar & Köpükler - Royan</title>
+  <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #4fc3f7; font-family: 'Segoe UI', system-ui, sans-serif; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .hud {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: max(12px, env(safe-area-inset-top, 12px)) 14px 10px;
+      pointer-events: none;
+    }
+    .left-group, .right-group { display: flex; gap: 10px; align-items: center; }
+    .pill-btn {
+      pointer-events: auto; width: 54px; height: 54px; border-radius: 50%;
+      border: 4px solid #fff; font-size: 26px; display: flex; align-items: center; justify-content: center;
+      text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px rgba(0,40,90,0.24);
+      transition: transform 0.12s ease;
+    }
+    .pill-btn:active { transform: scale(0.88); }
+    .home-btn { background: linear-gradient(180deg, #ff922b, #f76707); }
+    .mode-btn { background: linear-gradient(180deg, #da77f2, #ae3ec9); }
+    .sound-btn { background: linear-gradient(180deg, #ffe066, #fcc419); }
+    .score-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.92); border: 4px solid #ffd43b; border-radius: 999px;
+      padding: 6px 18px 6px 12px; font-size: 24px; font-weight: 900; color: #ff6b6b;
+      box-shadow: 0 6px 16px rgba(0,40,90,0.2); transition: transform 0.16s ease;
+    }
+    .score-pill.pop { transform: scale(1.2); }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">
+    <div class="left-group">
+      <a class="pill-btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
+      <div class="score-pill" id="score-pill"><span>🎈</span><span id="score">0</span></div>
+    </div>
+    <div class="right-group">
+      <button class="pill-btn mode-btn" id="btn-mode" aria-label="Balon veya Köpük">🫧</button>
+      <button class="pill-btn sound-btn" id="btn-sound" aria-label="Ses">🔊</button>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    let W = 0, H = 0, DPR = 1;
+
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.round(W * DPR);
+      canvas.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Ses Motoru (Gerçek patlama/köpük sesi + neşeli pentatonik ksilofon!)
+    let audioCtx = null, muted = false, noteIdx = 0;
+    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+    const popUrl = 'https://assets.mixkit.co/active_storage/sfx/2925/2925-preview.mp3';
+    const bubbleUrl = 'https://assets.mixkit.co/active_storage/sfx/3000/3000-preview.mp3';
+    const popAudio = new Audio(popUrl); popAudio.preload = 'auto';
+    const bubAudio = new Audio(bubbleUrl); bubAudio.preload = 'auto';
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playPop(isBubble) {
+      if (muted) return;
+      initAudio();
+      try {
+        const cl = (isBubble ? bubAudio : popAudio).cloneNode();
+        cl.volume = 0.72;
+        cl.play().catch(() => {});
+      } catch (e) {}
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const freq = scale[noteIdx++ % scale.length];
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.45, now + 0.12);
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.25);
+    }
+
+    const PALETTE = [
+      { main: '#ff3b3f', light: '#ff9aa0', dark: '#a81218' },
+      { main: '#228be6', light: '#99d6ff', dark: '#0f4c8c' },
+      { main: '#40c057', light: '#a3f0b0', dark: '#1c782d' },
+      { main: '#fab005', light: '#fff099', dark: '#b37400' },
+      { main: '#be4bdb', light: '#eeb8ff', dark: '#701c87' },
+      { main: '#ff7a33', light: '#ffc9a6', dark: '#b84208' },
+      { main: '#15aabf', light: '#99f0fa', dark: '#0a6573' }
+    ];
+    const SURPRISES = ['🦋', '🐦', '⭐', '🌸', '🐝', '🌈', '✨'];
+
+    let mode = 'mix'; // 'mix', 'bubble', 'balloon'
+    let score = 0;
+    const items = [];
+    const particles = [];
+    const floaters = [];
+    const clouds = Array.from({ length: 7 }, (_, i) => ({
+      x: Math.random() * 1400,
+      y: 60 + i * 52,
+      s: 0.7 + Math.random() * 0.7,
+      vx: 10 + Math.random() * 16
+    }));
+
+    function spawnItem(startY) {
+      const isBubble = mode === 'bubble' ? true : mode === 'balloon' ? false : Math.random() < 0.42;
+      const r = isBubble ? (34 + Math.random() * 26) : (40 + Math.random() * 22);
+      const col = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+      items.push({
+        x: r + 20 + Math.random() * Math.max(40, W - r * 2 - 40),
+        y: startY !== undefined ? startY : H + r + Math.random() * 120,
+        r, isBubble, col,
+        vy: -(48 + Math.random() * 48),
+        swayPhase: Math.random() * 6.28,
+        swayAmp: 18 + Math.random() * 24,
+        rot: 0,
+        surprise: SURPRISES[Math.floor(Math.random() * SURPRISES.length)]
+      });
+    }
+
+    for (let i = 0; i < 12; i++) spawnItem(Math.random() * H);
+
+    function burst(item) {
+      score++;
+      document.getElementById('score').textContent = score;
+      const sp = document.getElementById('score-pill');
+      sp.classList.remove('pop'); void sp.offsetWidth; sp.classList.add('pop');
+      setTimeout(() => sp.classList.remove('pop'), 180);
+      playPop(item.isBubble);
+
+      // Parlayan konfeti & su damlacıkları
+      const count = item.isBubble ? 16 : 22;
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 80 + Math.random() * 240;
+        particles.push({
+          x: item.x, y: item.y,
+          vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 60,
+          r: item.isBubble ? (3 + Math.random() * 5) : (4 + Math.random() * 6),
+          col: item.isBubble ? (i % 2 === 0 ? '#ffffff' : '#99f0ff') : PALETTE[i % PALETTE.length].main,
+          life: 0.6 + Math.random() * 0.4, maxLife: 1, isBubble: item.isBubble
+        });
+      }
+
+      // Sürpriz kelebek / kuş / yıldız uçar!
+      floaters.push({
+        x: item.x, y: item.y, emoji: item.surprise,
+        vx: (Math.random() - 0.5) * 60, vy: -95,
+        life: 1.35, maxLife: 1.35, phase: Math.random() * 6
+      });
+    }
+
+    function handleTap(cx, cy) {
+      initAudio();
+      let hit = false;
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        const dx = cx - it.x;
+        const dy = cy - it.y;
+        const hitR = it.r * 1.24; // 2.5 yaş için cömert dokunma alanı!
+        if (dx * dx + dy * dy <= hitR * hitR) {
+          burst(it);
+          items.splice(i, 1);
+          spawnItem();
+          hit = true;
+          break;
+        }
+      }
+      // Boş gökyüzüne dokunursa parmağının yerinden yeni bir sabun köpüğü çıkar!
+      if (!hit) {
+        const col = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+        items.push({
+          x: cx, y: cy, r: 36 + Math.random() * 18, isBubble: true, col,
+          vy: -(65 + Math.random() * 35), swayPhase: Math.random() * 6.28, swayAmp: 20, rot: 0,
+          surprise: SURPRISES[Math.floor(Math.random() * SURPRISES.length)]
+        });
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handleTap(e.clientX, e.clientY);
+    }, { passive: false });
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      muted = !muted;
+      document.getElementById('btn-sound').textContent = muted ? '🔇' : '🔊';
+    });
+
+    const modes = ['mix', 'bubble', 'balloon'];
+    const modeIcons = { mix: '🫧', bubble: '🎈', balloon: '✨' };
+    document.getElementById('btn-mode').addEventListener('click', () => {
+      mode = modes[(modes.indexOf(mode) + 1) % modes.length];
+      document.getElementById('btn-mode').textContent = modeIcons[mode];
+    });
+
+    function drawBalloon(it, t) {
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      ctx.rotate(Math.sin(t * 2 + it.swayPhase) * 0.08);
+
+      const rx = it.r * 0.88, ry = it.r * 1.06;
+      // İp
+      ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(0, ry + 5);
+      ctx.quadraticCurveTo(Math.sin(t * 3 + it.swayPhase) * 12, ry + 36, Math.sin(t * 2 + it.swayPhase) * -8, ry + 70);
+      ctx.stroke();
+
+      // Balon gölgesi
+      ctx.shadowColor = 'rgba(0,40,90,0.22)';
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 8;
+
+      // 3D Parlak Lateks Balon Gradyanı
+      const g = ctx.createRadialGradient(-rx * 0.34, -ry * 0.34, rx * 0.08, 0, 0, ry * 1.15);
+      g.addColorStop(0.0, '#ffffff');
+      g.addColorStop(0.18, it.col.light);
+      g.addColorStop(0.62, it.col.main);
+      g.addColorStop(1.0, it.col.dark);
+
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Düğüm
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.fillStyle = it.col.dark;
+      ctx.beginPath();
+      ctx.moveTo(-6, ry + 6); ctx.lineTo(6, ry + 6); ctx.lineTo(0, ry - 2);
+      ctx.closePath(); ctx.fill();
+
+      // Keskin stüdyo parlama yansıması
+      ctx.fillStyle = 'rgba(255,255,255,0.58)';
+      ctx.beginPath();
+      ctx.ellipse(-rx * 0.36, -ry * 0.36, rx * 0.16, ry * 0.28, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawBubble(it, t) {
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      const wobbleX = 1 + Math.sin(t * 4 + it.swayPhase) * 0.04;
+      const wobbleY = 1 / wobbleX;
+      ctx.scale(wobbleX, wobbleY);
+
+      const r = it.r;
+      // Gökkuşağı yanardöner sabun köpüğü
+      const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+      g.addColorStop(0.0, 'rgba(255,255,255,0.45)');
+      g.addColorStop(0.55, 'rgba(180,235,255,0.16)');
+      g.addColorStop(0.82, 'rgba(255,150,240,0.34)');
+      g.addColorStop(0.94, 'rgba(120,245,255,0.55)');
+      g.addColorStop(1.0, 'rgba(255,255,255,0.85)');
+
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Çift cam parlama noktası
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.38, -r * 0.38, r * 0.22, r * 0.12, -0.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(r * 0.34, r * 0.36, r * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const t = now / 1000;
+
+      // Canlı güneşli gökyüzü + yeşil çayır ufku
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0.0, '#1976d2');
+      sky.addColorStop(0.55, '#4fc3f7');
+      sky.addColorStop(0.86, '#ccf2ff');
+      sky.addColorStop(0.87, '#51cf66');
+      sky.addColorStop(1.0, '#2f9e44');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Güneş
+      const sg = ctx.createRadialGradient(W - 72, 74, 10, W - 72, 74, 88);
+      sg.addColorStop(0, '#fff9db'); sg.addColorStop(0.45, '#ffd43b'); sg.addColorStop(1, 'rgba(255,212,59,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(W - 72, 74, 88, 0, Math.PI * 2); ctx.fill();
+
+      // Pamuk bulutlar
+      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      clouds.forEach((c) => {
+        c.x += c.vx * dt;
+        if (c.x > W + 140) c.x = -140;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 26 * c.s, 0, Math.PI * 2);
+        ctx.arc(c.x + 24 * c.s, c.y - 10 * c.s, 32 * c.s, 0, Math.PI * 2);
+        ctx.arc(c.x + 52 * c.s, c.y, 24 * c.s, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Balonlar & Köpükler
+      while (items.length < 11) spawnItem();
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.y += it.vy * dt;
+        it.x += Math.sin(t * 1.8 + it.swayPhase) * it.swayAmp * dt;
+        if (it.y < -it.r * 2.2) {
+          items.splice(i, 1);
+          spawnItem();
+          continue;
+        }
+        if (it.isBubble) drawBubble(it, t); else drawBalloon(it, t);
+      }
+
+      // Parçacıklar
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        p.vy += 320 * dt;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.col;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Sürpriz uçan figürler
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let i = floaters.length - 1; i >= 0; i--) {
+        const f = floaters[i];
+        f.life -= dt;
+        if (f.life <= 0) { floaters.splice(i, 1); continue; }
+        f.x += (f.vx + Math.sin(t * 8 + f.phase) * 40) * dt;
+        f.y += f.vy * dt;
+        ctx.globalAlpha = Math.min(1, f.life * 1.4);
+        ctx.font = '46px Segoe UI Emoji, Apple Color Emoji, sans-serif';
+        ctx.fillText(f.emoji, f.x, f.y);
+      }
+      ctx.globalAlpha = 1;
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>

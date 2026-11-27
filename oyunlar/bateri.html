@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#141624" />
+  <title>Gerçekçi Bateri Stüdyosu - Royan</title>
+  <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #10121e; font-family: 'Segoe UI', system-ui, sans-serif; touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .hud {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: max(10px, env(safe-area-inset-top, 10px)) 14px;
+      pointer-events: none;
+    }
+    .btn {
+      pointer-events: auto; width: 52px; height: 52px; border-radius: 50%; border: 4px solid #fff;
+      font-size: 25px; display: flex; align-items: center; justify-content: center;
+      text-decoration: none; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+      transition: transform 0.12s ease;
+    }
+    .btn:active { transform: scale(0.88); }
+    .home-btn { background: linear-gradient(180deg, #ff922b, #f76707); }
+    .beat-btn {
+      width: auto; border-radius: 999px; padding: 0 18px; gap: 8px;
+      background: linear-gradient(180deg, #ffe066, #f08c00); color: #1f2937;
+      font-size: 15px; font-weight: 900;
+    }
+    .beat-btn.active { background: linear-gradient(180deg, #51cf66, #2b8a3e); color: #fff; }
+    .title {
+      color: #fff; font-size: clamp(16px, 4vw, 24px); font-weight: 900;
+      text-shadow: 0 0 16px rgba(255, 212, 59, 0.55);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">
+    <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
+    <div class="title">🥁 Royan'ın Bateri Stüdyosu</div>
+    <button class="btn beat-btn" id="btn-beat" type="button">🎵 Ritim</button>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    let W = 0, H = 0, DPR = 1;
+
+    // =========================================================================
+    // STÜDYO KALİTESİNDE AKUSTİK BATERİ SES MOTORU (Sıfır Gecikme + Çoklu Dokunma!)
+    // =========================================================================
+    let audioCtx = null;
+    let noiseBuffer = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        const len = audioCtx.sampleRate * 1.5;
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playDrumSound(id) {
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+
+      if (id === 'kick') {
+        // Tok Akustik Bas Davul (Sub-bass darbe + tokmak tıkı)
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(165, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.09);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.36);
+        gain.gain.setValueAtTime(0.95, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.44);
+
+        const click = audioCtx.createOscillator(), cg = audioCtx.createGain();
+        click.type = 'triangle'; click.frequency.setValueAtTime(920, now);
+        click.frequency.exponentialRampToValueAtTime(140, now + 0.025);
+        cg.gain.setValueAtTime(0.32, now); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+        click.connect(cg); cg.connect(audioCtx.destination);
+        click.start(now); click.stop(now + 0.035);
+
+      } else if (id === 'snare') {
+        // Gerçekçi Trampet (Gövde darbesi + metal tel cızırtısı)
+        const osc = audioCtx.createOscillator(), og = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(135, now + 0.11);
+        og.gain.setValueAtTime(0.55, now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(og); og.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.18);
+
+        const src = audioCtx.createBufferSource(); src.buffer = noiseBuffer;
+        const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
+        const ng = audioCtx.createGain();
+        ng.gain.setValueAtTime(0.62, now); ng.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        src.connect(hp); hp.connect(ng); ng.connect(audioCtx.destination);
+        src.start(now); src.stop(now + 0.26);
+
+      } else if (id === 'tom1' || id === 'tom2' || id === 'floor') {
+        // Akortlu Akustik Tomlar (Yüksek / Orta / Yer Tom)
+        const fStart = id === 'tom1' ? 255 : id === 'tom2' ? 195 : 132;
+        const fEnd   = id === 'tom1' ? 132 : id === 'tom2' ? 98  : 64;
+        const osc = audioCtx.createOscillator(), og = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(fStart, now);
+        osc.frequency.exponentialRampToValueAtTime(fEnd, now + 0.18);
+        og.gain.setValueAtTime(0.75, now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.connect(og); og.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.44);
+
+        const slap = audioCtx.createBufferSource(); slap.buffer = noiseBuffer;
+        const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fStart * 3.5; bp.Q.value = 1.5;
+        const sg = audioCtx.createGain(); sg.gain.setValueAtTime(0.22, now); sg.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        slap.connect(bp); bp.connect(sg); sg.connect(audioCtx.destination);
+        slap.start(now); slap.stop(now + 0.06);
+
+      } else if (id === 'hihat' || id === 'crash' || id === 'ride') {
+        // Gerçekçi Bronz Ziller (6 metalik harmonik + yüksek geçiren parlaklık!)
+        const dur = id === 'hihat' ? 0.11 : id === 'ride' ? 0.85 : 1.35;
+        const vol = id === 'hihat' ? 0.34 : id === 'ride' ? 0.32 : 0.42;
+        const master = audioCtx.createGain();
+        master.gain.setValueAtTime(vol, now);
+        master.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        const hp = audioCtx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = id === 'hihat' ? 6800 : id === 'ride' ? 4200 : 3400;
+        hp.connect(master); master.connect(audioCtx.destination);
+
+        const src = audioCtx.createBufferSource(); src.buffer = noiseBuffer;
+        src.connect(hp); src.start(now); src.stop(now + dur + 0.02);
+
+        const ratios = [310, 462, 588, 814, 1090, 1480];
+        ratios.forEach((f) => {
+          const o = audioCtx.createOscillator(), og = audioCtx.createGain();
+          o.type = 'square'; o.frequency.value = f * (id === 'hihat' ? 1.3 : 1.0);
+          og.gain.value = 0.05;
+          o.connect(og); og.connect(hp);
+          o.start(now); o.stop(now + dur * 0.7);
+        });
+      }
+    }
+
+    // 8 Parçalı Stüdyo Bateri Yerleşimi
+    const DRUMS = [
+      { id: 'crash',  label: 'CRASH',  kind: 'cymbal', nx: 0.19, ny: 0.27, nr: 0.125, col: '#f5c542', rim: '#b8860b' },
+      { id: 'ride',   label: 'RIDE',   kind: 'cymbal', nx: 0.81, ny: 0.27, nr: 0.132, col: '#f2b830', rim: '#9e7008' },
+      { id: 'hihat',  label: 'HI-HAT', kind: 'cymbal', nx: 0.14, ny: 0.54, nr: 0.102, col: '#ffd966', rim: '#b8860b' },
+      { id: 'tom1',   label: 'TOM 1',  kind: 'drum',   nx: 0.39, ny: 0.38, nr: 0.105, shell: '#d92027' },
+      { id: 'tom2',   label: 'TOM 2',  kind: 'drum',   nx: 0.61, ny: 0.38, nr: 0.112, shell: '#d92027' },
+      { id: 'snare',  label: 'TRAMPET',kind: 'drum',   nx: 0.30, ny: 0.65, nr: 0.122, shell: '#adb5bd' },
+      { id: 'floor',  label: 'FLOOR',  kind: 'drum',   nx: 0.76, ny: 0.64, nr: 0.128, shell: '#d92027' },
+      { id: 'kick',   label: 'BAS',    kind: 'kick',   nx: 0.51, ny: 0.74, nr: 0.155, shell: '#b8141a' }
+    ];
+
+    const hits = {};
+    const ripples = [];
+    DRUMS.forEach((d) => { hits[d.id] = 0; });
+
+    function getGeom(d) {
+      const base = Math.min(W, H * 1.35);
+      return { x: d.nx * W, y: d.ny * H, r: d.nr * base };
+    }
+
+    function triggerDrum(d) {
+      playDrumSound(d.id);
+      hits[d.id] = 1.0;
+      const g = getGeom(d);
+      ripples.push({ x: g.x, y: g.y, r: g.r * 0.25, maxR: g.r * 1.45, life: 0.42, col: d.kind === 'cymbal' ? '#ffe066' : '#74c0fc' });
+    }
+
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    resize(); window.addEventListener('resize', resize);
+
+    // Çoklu dokunma destekli vuruş
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const mx = e.clientX, my = e.clientY;
+      // Önce üstteki elemanları kontrol et
+      for (let i = DRUMS.length - 1; i >= 0; i--) {
+        const d = DRUMS[i];
+        const g = getGeom(d);
+        if (Math.hypot(mx - g.x, my - g.y) <= g.r * 1.12) {
+          triggerDrum(d);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    // Demo Ritim (Royan ritme eşlik edebilir!)
+    let beatInterval = null, beatStep = 0;
+    const beatBtn = document.getElementById('btn-beat');
+    const PATTERN = [
+      ['kick', 'hihat'], ['hihat'], ['snare', 'hihat'], ['hihat'],
+      ['kick', 'hihat'], ['kick', 'hihat'], ['snare', 'crash'], ['tom1']
+    ];
+    beatBtn.addEventListener('click', () => {
+      initAudio();
+      if (beatInterval) {
+        clearInterval(beatInterval); beatInterval = null;
+        beatBtn.classList.remove('active'); beatBtn.textContent = '🎵 Ritim';
+      } else {
+        beatBtn.classList.add('active'); beatBtn.textContent = '🛑 Durdur';
+        beatStep = 0;
+        beatInterval = setInterval(() => {
+          const step = PATTERN[beatStep++ % PATTERN.length];
+          step.forEach((id) => {
+            const d = DRUMS.find((x) => x.id === id);
+            if (d) triggerDrum(d);
+          });
+        }, 290);
+      }
+    });
+
+    function drawCymbal(d, g, h, t) {
+      ctx.save();
+      ctx.translate(g.x, g.y);
+      const tilt = Math.sin(t * 28) * h * 0.14;
+      ctx.rotate(tilt);
+      ctx.scale(1 + h * 0.06, 1 - h * 0.04);
+
+      ctx.shadowColor = h > 0.1 ? 'rgba(255, 224, 102, 0.7)' : 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = h > 0.1 ? 30 : 18;
+      ctx.shadowOffsetY = 8;
+
+      // Gerçekçi tornalanmış bronz zil gradyanı
+      const gr = ctx.createRadialGradient(-g.r * 0.25, -g.r * 0.25, g.r * 0.08, 0, 0, g.r);
+      gr.addColorStop(0.0, '#fff7cc');
+      gr.addColorStop(0.25, d.col);
+      gr.addColorStop(0.7, '#d49a1a');
+      gr.addColorStop(1.0, d.rim);
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(0, 0, g.r, 0, Math.PI * 2); ctx.fill();
+
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      // İnce torna halkaları
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.5;
+      for (let rr = 0.35; rr <= 0.85; rr += 0.16) {
+        ctx.beginPath(); ctx.arc(0, 0, g.r * rr, 0, Math.PI * 2); ctx.stroke();
+      }
+      // Zil kubbesi (Bell) ve kelebek somun
+      const bell = ctx.createRadialGradient(-4, -4, 2, 0, 0, g.r * 0.24);
+      bell.addColorStop(0, '#ffffff'); bell.addColorStop(0.6, '#f5c542'); bell.addColorStop(1, '#8c6205');
+      ctx.fillStyle = bell;
+      ctx.beginPath(); ctx.arc(0, 0, g.r * 0.24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#495057'; ctx.beginPath(); ctx.arc(0, 0, g.r * 0.07, 0, Math.PI * 2); ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawDrum(d, g, h) {
+      ctx.save();
+      ctx.translate(g.x, g.y);
+      const sc = 1 + h * 0.08;
+      ctx.scale(sc, sc);
+
+      ctx.shadowColor = h > 0.1 ? 'rgba(116, 192, 252, 0.7)' : 'rgba(0,0,0,0.6)';
+      ctx.shadowBlur = h > 0.1 ? 26 : 18;
+      ctx.shadowOffsetY = 10;
+
+      // Dış krom kasnak + kırmızı/metal gövde kenarı
+      ctx.fillStyle = d.shell;
+      ctx.beginPath(); ctx.arc(0, 0, g.r, 0, Math.PI * 2); ctx.fill();
+
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = '#e9ecef'; ctx.lineWidth = Math.max(4, g.r * 0.08);
+      ctx.stroke();
+
+      // Gerçekçi beyaz akustik davul derisi (drumhead)
+      const head = ctx.createRadialGradient(-g.r * 0.22, -g.r * 0.22, g.r * 0.05, 0, 0, g.r * 0.88);
+      head.addColorStop(0.0, '#ffffff');
+      head.addColorStop(0.72, '#f1ece1');
+      head.addColorStop(1.0, '#cfc6b4');
+      ctx.fillStyle = head;
+      ctx.beginPath(); ctx.arc(0, 0, g.r * 0.86, 0, Math.PI * 2); ctx.fill();
+
+      // Bas davul ortasında "ROYAN" logosu!
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (d.kind === 'kick') {
+        ctx.fillStyle = '#c92a2a';
+        ctx.font = `900 ${Math.round(g.r * 0.34)}px Segoe UI, sans-serif`;
+        ctx.fillText('ROYAN', 0, -4);
+        ctx.fillStyle = '#495057';
+        ctx.font = `800 ${Math.round(g.r * 0.16)}px Segoe UI, sans-serif`;
+        ctx.fillText('BAS DAVUL', 0, g.r * 0.28);
+      } else {
+        ctx.fillStyle = 'rgba(40,45,55,0.55)';
+        ctx.font = `900 ${Math.round(g.r * 0.22)}px Segoe UI, sans-serif`;
+        ctx.fillText(d.label, 0, 0);
+      }
+
+      // Krom akort vidaları (lugs)
+      ctx.fillStyle = '#dee2e6';
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * g.r * 0.96, Math.sin(a) * g.r * 0.96, g.r * 0.05, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const t = now / 1000;
+
+      // Sahne spot ışıklı stüdyo arka planı
+      const bg = ctx.createRadialGradient(W * 0.5, H * 0.25, 30, W * 0.5, H * 0.55, Math.max(W, H) * 0.85);
+      bg.addColorStop(0, '#2a2d4e');
+      bg.addColorStop(0.55, '#15172b');
+      bg.addColorStop(1, '#090a14');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+      // Sahne spot hüzmeleri
+      ctx.save();
+      const sp1 = ctx.createLinearGradient(W * 0.2, 0, W * 0.4, H);
+      sp1.addColorStop(0, 'rgba(77, 171, 247, 0.16)'); sp1.addColorStop(1, 'rgba(77, 171, 247, 0)');
+      ctx.fillStyle = sp1;
+      ctx.beginPath(); ctx.moveTo(W * 0.12, 0); ctx.lineTo(W * 0.28, 0); ctx.lineTo(W * 0.55, H); ctx.lineTo(W * 0.1, H); ctx.fill();
+
+      const sp2 = ctx.createLinearGradient(W * 0.8, 0, W * 0.6, H);
+      sp2.addColorStop(0, 'rgba(255, 107, 107, 0.16)'); sp2.addColorStop(1, 'rgba(255, 107, 107, 0)');
+      ctx.fillStyle = sp2;
+      ctx.beginPath(); ctx.moveTo(W * 0.72, 0); ctx.lineTo(W * 0.88, 0); ctx.lineTo(W * 0.9, H); ctx.lineTo(W * 0.45, H); ctx.fill();
+      ctx.restore();
+
+      // Krom sehpa boruları
+      ctx.strokeStyle = '#6c757d'; ctx.lineWidth = 6;
+      const gCrash = getGeom(DRUMS[0]), gRide = getGeom(DRUMS[1]), gHH = getGeom(DRUMS[2]);
+      [[gCrash.x, gCrash.y, gCrash.x, H], [gRide.x, gRide.y, gRide.x, H], [gHH.x, gHH.y, gHH.x, H]].forEach(([x1, y1, x2, y2]) => {
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      });
+
+      // Davulları çiz
+      DRUMS.forEach((d) => {
+        hits[d.id] = Math.max(0, hits[d.id] - dt * 4.5);
+        const g = getGeom(d);
+        if (d.kind === 'cymbal') drawCymbal(d, g, hits[d.id], t);
+        else drawDrum(d, g, hits[d.id]);
+      });
+
+      // Ses dalgası şok halkaları
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i]; rp.life -= dt;
+        if (rp.life <= 0) { ripples.splice(i, 1); continue; }
+        const prog = 1 - rp.life / 0.42;
+        ctx.strokeStyle = rp.col;
+        ctx.globalAlpha = rp.life / 0.42;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r + (rp.maxR - rp.r) * prog, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>

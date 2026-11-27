@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#d97706" />
+  <title>Büyük Parçalı Eşleştirme - Royan</title>
+  <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(circle at 50% 25%, #f5deb3 0%, #d4a36a 65%, #a87139 100%);
+      touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .hud {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: max(12px, env(safe-area-inset-top, 12px)) 14px;
+      pointer-events: none;
+    }
+    .btn {
+      pointer-events: auto; width: 54px; height: 54px; border-radius: 50%; border: 4px solid #fff;
+      font-size: 26px; display: flex; align-items: center; justify-content: center;
+      text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px rgba(60,30,5,0.3);
+      transition: transform 0.12s ease;
+    }
+    .btn:active { transform: scale(0.88); }
+    .home-btn { background: linear-gradient(180deg, #ff922b, #f76707); }
+    .next-btn { background: linear-gradient(180deg, #69db7c, #2f9e44); }
+    .level-pill {
+      background: rgba(255,255,255,0.92); border: 4px solid #ffd43b; border-radius: 999px;
+      padding: 6px 18px; font-size: clamp(16px, 4vw, 22px); font-weight: 900; color: #7c4a12;
+      box-shadow: 0 6px 16px rgba(60,30,5,0.22);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">
+    <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
+    <div class="level-pill" id="level-title">🧩 Parçaları Yerine Koy!</div>
+    <button class="btn next-btn" id="btn-next" aria-label="Sonraki Bulmaca">🔀</button>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    let W = 0, H = 0, DPR = 1;
+
+    const SETS = [
+      { title: '🚗 Araçlar', items: [{ e: '🚒', col: '#ff4d4f' }, { e: '🚓', col: '#2563eb' }, { e: '🚜', col: '#37b24d' }, { e: '🚌', col: '#fab005' }] },
+      { title: '🐾 Hayvanlar', items: [{ e: '🐄', col: '#4dabf7' }, { e: '🐎', col: '#f76707' }, { e: '🐑', col: '#51cf66' }, { e: '🦁', col: '#ffd43b' }] },
+      { title: '🍎 Meyveler', items: [{ e: '🍎', col: '#ff595e' }, { e: '🍌', col: '#ffd43b' }, { e: '🍇', col: '#9b5de5' }, { e: '🍉', col: '#40c057' }] },
+      { title: '⭐ Gökyüzü', items: [{ e: '☀️', col: '#ffca3a' }, { e: '🌙', col: '#4c6ef5' }, { e: '🌈', col: '#ff70a6' }, { e: '🚀', col: '#20c997' }] }
+    ];
+
+    let setIdx = 0;
+    let slots = [], pieces = [], confetti = [];
+    let dragging = null, dragOffX = 0, dragOffY = 0;
+
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function playWoodClick(freq) {
+      initAudio(); if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(freq, now);
+      o.frequency.exponentialRampToValueAtTime(freq * 0.55, now + 0.08);
+      g.gain.setValueAtTime(0.22, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(now); o.stop(now + 0.11);
+    }
+    function playVictory() {
+      initAudio(); if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, now + i * 0.09);
+        g.gain.setValueAtTime(0.16, now + i * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.35);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.36);
+      });
+    }
+
+    function layoutBoard() {
+      const set = SETS[setIdx];
+      document.getElementById('level-title').textContent = set.title;
+      const isLand = W > H;
+      const r = Math.min(isLand ? H * 0.15 : W * 0.145, 74);
+      const n = set.items.length;
+      const topY = isLand ? H * 0.34 : H * 0.33;
+      const botY = isLand ? H * 0.74 : H * 0.73;
+      const margin = Math.max(r + 24, W * 0.12);
+      const span = Math.max(10, W - margin * 2);
+
+      // Karışık sıra
+      const order = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+      slots = []; pieces = [];
+      for (let i = 0; i < n; i++) {
+        const sx = margin + (span / (n - 1)) * i;
+        const item = set.items[i];
+        slots.push({ id: i, x: sx, y: topY, r, e: item.e, col: item.col, filled: false });
+      }
+      for (let i = 0; i < n; i++) {
+        const id = order[i];
+        const px = margin + (span / (n - 1)) * i;
+        const item = set.items[id];
+        pieces.push({ id, x: px, y: botY, homeX: px, homeY: botY, r, e: item.e, col: item.col, locked: false, scale: 1 });
+      }
+    }
+
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      layoutBoard();
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      setIdx = (setIdx + 1) % SETS.length;
+      layoutBoard();
+      playWoodClick(440);
+    });
+
+    function spawnBurst(x, y, count) {
+      const cols = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#9b5de5', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2, spd = 90 + Math.random() * 260;
+        confetti.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 100, r: 5 + Math.random() * 5, col: cols[i % cols.length], life: 1.0 });
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); initAudio();
+      const mx = e.clientX, my = e.clientY;
+      for (let i = pieces.length - 1; i >= 0; i--) {
+        const p = pieces[i];
+        if (p.locked) continue;
+        if (Math.hypot(mx - p.x, my - p.y) <= p.r * 1.25) {
+          dragging = p;
+          dragOffX = p.x - mx; dragOffY = p.y - my;
+          pieces.splice(i, 1); pieces.push(p);
+          playWoodClick(360);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      e.preventDefault();
+      dragging.x = e.clientX + dragOffX;
+      dragging.y = e.clientY + dragOffY;
+    }, { passive: false });
+
+    function releasePiece() {
+      if (!dragging) return;
+      const p = dragging; dragging = null;
+      const target = slots.find((s) => s.id === p.id);
+      if (target && Math.hypot(p.x - target.x, p.y - target.y) < p.r * 1.55) {
+        p.x = target.x; p.y = target.y; p.locked = true; target.filled = true;
+        playWoodClick(680);
+        spawnBurst(target.x, target.y, 18);
+        if (slots.every((s) => s.filled)) {
+          playVictory();
+          spawnBurst(W * 0.5, H * 0.4, 48);
+          setTimeout(() => { setIdx = (setIdx + 1) % SETS.length; layoutBoard(); }, 1800);
+        }
+      } else {
+        playWoodClick(220);
+      }
+    }
+    canvas.addEventListener('pointerup', releasePiece);
+    canvas.addEventListener('pointercancel', releasePiece);
+
+    let last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      // Gerçekçi ahşap Montessori tahtası dokusu
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#f3d5a5'); bg.addColorStop(0.5, '#dfb272'); bg.addColorStop(1, '#c6914c');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = 'rgba(120,68,20,0.08)'; ctx.lineWidth = 2;
+      for (let y = 18; y < H; y += 26) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(W * 0.3, y + 6, W * 0.7, y - 6, W, y); ctx.stroke();
+      }
+
+      // Üst ahşap çerçeve tablası
+      ctx.fillStyle = 'rgba(130, 74, 24, 0.16)';
+      ctx.beginPath();
+      ctx.roundRect(18, H * 0.14, W - 36, H * 0.38, 28);
+      ctx.fill();
+
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+      // Oyuk Yuvalar (Gölge eşleştirme)
+      slots.forEach((s) => {
+        ctx.save();
+        ctx.fillStyle = s.filled ? 'rgba(255,255,255,0.2)' : 'rgba(92, 50, 14, 0.35)';
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 1.04, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,245,220,0.6)'; ctx.lineWidth = 4; ctx.setLineDash([8, 6]); ctx.stroke();
+        ctx.setLineDash([]);
+        if (!s.filled) {
+          ctx.globalAlpha = 0.28;
+          ctx.font = `${Math.round(s.r * 1.15)}px Segoe UI Emoji, Apple Color Emoji, sans-serif`;
+          ctx.fillText(s.e, s.x, s.y + 4);
+        }
+        ctx.restore();
+      });
+
+      // Sürüklenebilir Parlak Ahşap/Oyuncak Parçalar
+      pieces.forEach((p) => {
+        if (!p.locked && p !== dragging) {
+          p.x += (p.homeX - p.x) * Math.min(1, dt * 10);
+          p.y += (p.homeY - p.y) * Math.min(1, dt * 10);
+        }
+        const isDrag = p === dragging;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        if (isDrag) ctx.scale(1.14, 1.14);
+
+        ctx.shadowColor = 'rgba(40, 20, 0, 0.35)';
+        ctx.shadowBlur = isDrag ? 24 : 12;
+        ctx.shadowOffsetY = isDrag ? 14 : 6;
+
+        const g = ctx.createRadialGradient(-p.r * 0.3, -p.r * 0.3, 6, 0, 0, p.r);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, p.col); g.addColorStop(1, p.col);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill();
+
+        ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.stroke();
+
+        ctx.font = `${Math.round(p.r * 1.12)}px Segoe UI Emoji, Apple Color Emoji, sans-serif`;
+        ctx.fillText(p.e, 0, 4);
+        ctx.restore();
+      });
+
+      // Konfeti
+      for (let i = confetti.length - 1; i >= 0; i--) {
+        const c = confetti[i];
+        c.life -= dt;
+        if (c.life <= 0) { confetti.splice(i, 1); continue; }
+        c.vy += 420 * dt; c.x += c.vx * dt; c.y += c.vy * dt;
+        ctx.globalAlpha = Math.max(0, c.life);
+        ctx.fillStyle = c.col;
+        ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>

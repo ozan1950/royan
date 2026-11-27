@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e88e5" />
+  <title>Tren & İstasyon - Royan</title>
+  <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #4fc3f7; font-family: 'Segoe UI', system-ui, sans-serif; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .hud {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: max(10px, env(safe-area-inset-top, 10px)) 14px;
+      pointer-events: none;
+    }
+    .btn {
+      pointer-events: auto; width: 54px; height: 54px; border-radius: 50%; border: 4px solid #fff;
+      font-size: 26px; display: flex; align-items: center; justify-content: center;
+      text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px rgba(0,40,90,0.25);
+      transition: transform 0.12s ease;
+    }
+    .btn:active { transform: scale(0.88); }
+    .home-btn { background: linear-gradient(180deg, #ff922b, #f76707); }
+    .info-pill {
+      background: rgba(255,255,255,0.92); border: 4px solid #ffd43b; border-radius: 999px;
+      padding: 6px 18px; font-size: clamp(14px, 3.6vw, 20px); font-weight: 900; color: #1d4ed8;
+      box-shadow: 0 6px 16px rgba(0,40,90,0.2);
+    }
+    .bottom-bar {
+      position: fixed; bottom: max(14px, env(safe-area-inset-bottom, 14px)); left: 0; right: 0; z-index: 20;
+      display: flex; justify-content: center; gap: 14px; padding: 0 14px; pointer-events: none;
+    }
+    .action-btn {
+      pointer-events: auto; border: 5px solid #fff; border-radius: 999px;
+      padding: 12px 24px; font-size: clamp(18px, 4.5vw, 24px); font-weight: 900; color: #fff;
+      cursor: pointer; display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 8px 0 rgba(0,0,0,0.25), 0 12px 24px rgba(0,0,0,0.28);
+      transition: transform 0.1s ease;
+    }
+    .action-btn:active { transform: translateY(5px) scale(0.95); }
+    .btn-go { background: linear-gradient(180deg, #51cf66, #2b8a3e); }
+    .btn-go.running { background: linear-gradient(180deg, #ff6b6b, #e03131); }
+    .btn-whistle { background: linear-gradient(180deg, #ffd43b, #f08c00); color: #1f2937; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hud">
+    <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
+    <div class="info-pill" id="info">🚂 Hayvanlara dokun, trene binsinler!</div>
+    <div style="width:54px"></div>
+  </div>
+  <div class="bottom-bar">
+    <button class="action-btn btn-whistle" id="btn-whistle" type="button">📯 DÜDÜK</button>
+    <button class="action-btn btn-go" id="btn-go" type="button">🚂 GİT!</button>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    let W = 0, H = 0, DPR = 1;
+
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Gerçek Tren Düdüğü + Hayvan Sesleri
+    const whistleAudio = new Audio('https://assets.mixkit.co/active_storage/sfx/1630/1630-preview.mp3');
+    whistleAudio.preload = 'auto';
+    let activeWhistle = null;
+
+    const PASSENGERS = [
+      { e: '🐄', url: 'https://assets.mixkit.co/active_storage/sfx/1751/1751-preview.mp3' },
+      { e: '🐎', url: 'https://assets.mixkit.co/active_storage/sfx/85/85-preview.mp3' },
+      { e: '🐑', url: 'https://assets.mixkit.co/active_storage/sfx/1741/1741-preview.mp3' },
+      { e: '🐶', url: 'https://assets.mixkit.co/active_storage/sfx/1/1-preview.mp3' },
+      { e: '🐱', url: 'https://assets.mixkit.co/active_storage/sfx/93/93-preview.mp3' },
+      { e: '🦁', url: 'https://assets.mixkit.co/active_storage/sfx/6/6-preview.mp3' }
+    ];
+    PASSENGERS.forEach((p) => { p.audio = new Audio(p.url); p.audio.preload = 'auto'; });
+
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playChug() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const len = Math.floor(audioCtx.sampleRate * 0.09);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = audioCtx.createBufferSource(); src.buffer = buf;
+      const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 1.4;
+      const g = audioCtx.createGain(); g.gain.setValueAtTime(0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start(now);
+    }
+
+    function playWhistle() {
+      initAudio();
+      if (activeWhistle) { try { activeWhistle.pause(); activeWhistle.currentTime = 0; } catch (e) {} }
+      const cl = whistleAudio.cloneNode(); cl.volume = 0.85; activeWhistle = cl;
+      cl.play().catch(() => {});
+      setTimeout(() => { if (activeWhistle === cl) try { cl.pause(); } catch (e) {} }, 2200);
+      // Büyük buhar halkası
+      for (let i = 0; i < 10; i++) emitSmoke(true);
+    }
+
+    // Tren & İstasyon Durumu
+    let running = false;
+    let scrollX = 0, wheelAngle = 0, chugTimer = 0;
+    const cars = [
+      { col: '#228be6', colDark: '#1864ab', rider: null },
+      { col: '#40c057', colDark: '#2b8a3e', rider: null },
+      { col: '#be4bdb', colDark: '#862e9c', rider: null }
+    ];
+    let waiting = [];
+    const smoke = [];
+    const hopping = [];
+
+    function resetWaiting() {
+      const shuffled = PASSENGERS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+      waiting = shuffled.map((p, i) => ({ ...p, slot: i, boarded: false }));
+    }
+    resetWaiting();
+
+    function getTrainMetrics() {
+      const scale = Math.min(1.15, Math.max(0.58, W / 860));
+      const trackY = H * 0.72;
+      const locoX = W * 0.72;
+      return { scale, trackY, locoX };
+    }
+
+    function emitSmoke(big) {
+      const { scale, trackY, locoX } = getTrainMetrics();
+      smoke.push({
+        x: locoX + 46 * scale,
+        y: trackY - 126 * scale,
+        vx: -(38 + Math.random() * 35),
+        vy: -(50 + Math.random() * 45),
+        r: (big ? 16 : 10) * scale,
+        life: 1.4, maxLife: 1.4
+      });
+    }
+
+    document.getElementById('btn-whistle').addEventListener('click', playWhistle);
+    const goBtn = document.getElementById('btn-go');
+    goBtn.addEventListener('click', () => {
+      initAudio();
+      running = !running;
+      goBtn.classList.toggle('running', running);
+      goBtn.textContent = running ? '🛑 DUR' : '🚂 GİT!';
+      if (running) playWhistle();
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); initAudio();
+      const mx = e.clientX, my = e.clientY;
+      const { scale, trackY, locoX } = getTrainMetrics();
+
+      // Bekleyen hayvanlara dokunma
+      for (let i = 0; i < waiting.length; i++) {
+        const w = waiting[i];
+        if (w.boarded) continue;
+        const wx = W * (0.20 + i * 0.16);
+        const wy = trackY - 165 * scale;
+        if (Math.hypot(mx - wx, my - wy) < 52) {
+          const freeCar = cars.find((c) => !c.rider);
+          if (freeCar) {
+            w.boarded = true;
+            try { const cl = w.audio.cloneNode(); cl.volume = 0.9; cl.play().catch(() => {}); } catch (err) {}
+            const carIdx = cars.indexOf(freeCar);
+            const targetX = locoX - (168 + carIdx * 144) * scale;
+            hopping.push({
+              e: w.e, x0: wx, y0: wy, x1: targetX, y1: trackY - 82 * scale, t: 0, car: freeCar
+            });
+            document.getElementById('info').textContent = w.e + ' Trene bindi! Çuf çuf!';
+          }
+          return;
+        }
+      }
+
+      // Vagonlardaki hayvana dokununca sesi çıkar
+      cars.forEach((c, idx) => {
+        if (!c.rider) return;
+        const cx = locoX - (168 + idx * 144) * scale;
+        const cy = trackY - 82 * scale;
+        if (Math.hypot(mx - cx, my - cy) < 50 * scale) {
+          const p = PASSENGERS.find((x) => x.e === c.rider);
+          if (p) try { const cl = p.audio.cloneNode(); cl.volume = 0.9; cl.play().catch(() => {}); } catch (err) {}
+        }
+      });
+    }, { passive: false });
+
+    function drawWheel(x, y, r, ang) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      ctx.fillStyle = '#24272e'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e03131'; ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 3;
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 4;
+        ctx.beginPath(); ctx.moveTo(-Math.cos(a) * r * 0.7, -Math.sin(a) * r * 0.7);
+        ctx.lineTo(Math.cos(a) * r * 0.7, Math.sin(a) * r * 0.7); ctx.stroke();
+      }
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const { scale, trackY, locoX } = getTrainMetrics();
+
+      if (running) {
+        scrollX += 240 * dt;
+        wheelAngle += 7.5 * dt;
+        chugTimer -= dt;
+        if (chugTimer <= 0) {
+          playChug();
+          emitSmoke(false);
+          chugTimer = 0.26;
+        }
+      } else if (Math.random() < 0.03) {
+        emitSmoke(false);
+      }
+
+      // Gökyüzü
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#1976d2'); sky.addColorStop(0.56, '#64b5f6'); sky.addColorStop(0.72, '#d8f3ff');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+      // Uzak Karlı Dağlar (Paralaks kayma)
+      const mOff = (scrollX * 0.18) % 420;
+      for (let x = -420 - mOff; x < W + 420; x += 210) {
+        ctx.fillStyle = '#5c7a99';
+        ctx.beginPath(); ctx.moveTo(x, trackY); ctx.lineTo(x + 115, trackY - 210); ctx.lineTo(x + 230, trackY); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.moveTo(x + 82, trackY - 150); ctx.lineTo(x + 115, trackY - 210); ctx.lineTo(x + 148, trackY - 150); ctx.closePath(); ctx.fill();
+      }
+
+      // Yeşil Çayır & Tepeler
+      const gHill = ctx.createLinearGradient(0, trackY - 50, 0, H);
+      gHill.addColorStop(0, '#51cf66'); gHill.addColorStop(1, '#2b8a3e');
+      ctx.fillStyle = gHill; ctx.fillRect(0, trackY - 40, W, H - trackY + 40);
+
+      // Çam ağaçları (paralaks)
+      const tOff = (scrollX * 0.55) % 190;
+      for (let x = -190 - tOff; x < W + 190; x += 190) {
+        ctx.fillStyle = '#7c4a1e'; ctx.fillRect(x - 6, trackY - 68, 12, 32);
+        ctx.fillStyle = '#237a36';
+        ctx.beginPath(); ctx.moveTo(x - 32, trackY - 58); ctx.lineTo(x, trackY - 124); ctx.lineTo(x + 32, trackY - 58); ctx.closePath(); ctx.fill();
+      }
+
+      // İstasyon Platformunda Bekleyen Hayvanlar
+      if (!running && waiting.some((w) => !w.boarded)) {
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.beginPath(); ctx.roundRect(W * 0.10, trackY - 215 * scale, W * 0.44, 96 * scale, 24); ctx.fill();
+        ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        waiting.forEach((w, i) => {
+          if (w.boarded) return;
+          const wx = W * (0.20 + i * 0.16);
+          const wy = trackY - 165 * scale + Math.sin(now * 0.005 + i) * 5;
+          ctx.font = `${Math.round(52 * scale)}px Segoe UI Emoji, Apple Color Emoji, sans-serif`;
+          ctx.fillText(w.e, wx, wy);
+        });
+      }
+
+      // Ahşap Traversler & Çelik Raylar
+      ctx.fillStyle = '#5c3a1e';
+      const rOff = scrollX % 32;
+      for (let x = -32 - rOff; x < W + 32; x += 32) {
+        ctx.fillRect(x, trackY + 4, 14, 12);
+      }
+      ctx.fillStyle = '#ced4da'; ctx.fillRect(0, trackY, W, 6);
+
+      // Duman bulutları
+      for (let i = smoke.length - 1; i >= 0; i--) {
+        const s = smoke[i]; s.life -= dt;
+        if (s.life <= 0) { smoke.splice(i, 1); continue; }
+        s.x += s.vx * dt; s.y += s.vy * dt; s.r += 16 * dt;
+        ctx.globalAlpha = (s.life / s.maxLife) * 0.78;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // 3 Renkli Vagon
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      cars.forEach((c, idx) => {
+        const cx = locoX - (168 + idx * 144) * scale;
+        const bounce = running ? Math.sin(now * 0.018 + idx) * 2.5 : 0;
+        // Bağlantı demiri
+        ctx.fillStyle = '#343a40';
+        ctx.fillRect(cx + 56 * scale, trackY - 34 * scale + bounce, 34 * scale, 8 * scale);
+        // Vagon gövdesi
+        ctx.fillStyle = c.col;
+        ctx.beginPath(); ctx.roundRect(cx - 58 * scale, trackY - 76 * scale + bounce, 116 * scale, 56 * scale, 12 * scale); ctx.fill();
+        ctx.fillStyle = c.colDark;
+        ctx.fillRect(cx - 58 * scale, trackY - 34 * scale + bounce, 116 * scale, 14 * scale);
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+        if (c.rider) {
+          ctx.font = `${Math.round(52 * scale)}px Segoe UI Emoji, Apple Color Emoji, sans-serif`;
+          ctx.fillText(c.rider, cx, trackY - 82 * scale + bounce);
+        }
+        drawWheel(cx - 34 * scale, trackY - 14 * scale, 16 * scale, wheelAngle);
+        drawWheel(cx + 34 * scale, trackY - 14 * scale, 16 * scale, wheelAngle);
+      });
+
+      // Gerçekçi Buharlı Lokomotif
+      const lb = running ? Math.sin(now * 0.022) * 2.5 : 0;
+      ctx.save(); ctx.translate(locoX, trackY + lb); ctx.scale(scale, scale);
+      // Kazan & Kabin
+      const boilerG = ctx.createLinearGradient(0, -96, 0, -24);
+      boilerG.addColorStop(0, '#ff4d4f'); boilerG.addColorStop(0.5, '#d92027'); boilerG.addColorStop(1, '#8c1015');
+      ctx.fillStyle = boilerG;
+      ctx.beginPath(); ctx.roundRect(-78, -118, 66, 94, 10); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(-16, -92, 92, 68, 14); ctx.fill();
+      // Pencere & Tavan
+      ctx.fillStyle = '#99e9ff'; ctx.beginPath(); ctx.roundRect(-66, -104, 42, 36, 6); ctx.fill();
+      ctx.fillStyle = '#ffd43b'; ctx.fillRect(-86, -128, 82, 14);
+      // Baca
+      ctx.fillStyle = '#24272e'; ctx.fillRect(36, -130, 22, 42);
+      ctx.fillStyle = '#ffd43b'; ctx.fillRect(30, -138, 34, 12);
+      // Ön far & koruyucu
+      ctx.fillStyle = '#fff3a0'; ctx.beginPath(); ctx.arc(78, -68, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#343a40';
+      ctx.beginPath(); ctx.moveTo(74, -24); ctx.lineTo(104, -6); ctx.lineTo(74, -6); ctx.closePath(); ctx.fill();
+      // Tekerlekler
+      drawWheel(-48, -18, 22, wheelAngle);
+      drawWheel(4, -18, 20, wheelAngle);
+      drawWheel(50, -18, 18, wheelAngle);
+      ctx.restore();
+
+      // Trene zıplayan hayvan animasyonu
+      for (let i = hopping.length - 1; i >= 0; i--) {
+        const h = hopping[i];
+        h.t += dt * 2.2;
+        if (h.t >= 1) {
+          h.car.rider = h.e;
+          hopping.splice(i, 1);
+          continue;
+        }
+        const hx = h.x0 + (h.x1 - h.x0) * h.t;
+        const hy = h.y0 + (h.y1 - h.y0) * h.t - Math.sin(h.t * Math.PI) * 90;
+        ctx.font = `${Math.round(54 * scale)}px Segoe UI Emoji, Apple Color Emoji, sans-serif`;
+        ctx.fillText(h.e, hx, hy);
+      }
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
