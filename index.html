@@ -519,6 +519,60 @@
       .btn-rev { width: 68px; height: 92px; }
       .btn-horn, .btn-jump { width: 52px; height: 52px; }
     }
+
+    /* Mobil Yatay (Landscape) Mod: Başlangıç ekranı ve kontroller tam ekrana mükemmel sığar */
+    @media (max-height: 520px) {
+      #start-screen {
+        padding: 10px 18px;
+        justify-content: center;
+      }
+      .title-badge {
+        padding: 8px 22px;
+        border-width: 3px;
+        border-radius: 20px;
+        margin-bottom: 10px;
+      }
+      .title-badge h1 { font-size: clamp(20px, 4.2vw, 30px); }
+      .title-badge p { font-size: 12px; margin-top: 2px; }
+      #play-btn {
+        width: 84px;
+        height: 84px;
+        border-width: 5px;
+        box-shadow: 0 7px 0 #1f8f1f, 0 12px 22px rgba(0, 0, 0, 0.28);
+      }
+      .car-preview-row {
+        margin-top: 10px;
+        gap: 8px;
+        max-width: 96vw;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 4px 6px;
+        scrollbar-width: none;
+      }
+      .car-preview-row::-webkit-scrollbar { display: none; }
+      .car-dot {
+        flex: 0 0 auto;
+        width: 44px;
+        height: 44px;
+        border-width: 3px;
+        font-size: 21px;
+      }
+      #install-btn {
+        margin-top: 8px;
+        padding: 6px 15px;
+        font-size: 12px;
+        border-width: 2px;
+      }
+      #install-tip {
+        margin-top: 6px;
+        padding: 6px 12px;
+        font-size: 11px;
+      }
+      .btn-steer { width: 68px; height: 68px; font-size: 30px; }
+      .btn-gas { width: 78px; height: 104px; font-size: 28px; }
+      .btn-rev { width: 64px; height: 84px; font-size: 22px; }
+      .btn-horn, .btn-jump { width: 48px; height: 48px; font-size: 22px; }
+    }
   </style>
 </head>
 <body>
@@ -1393,28 +1447,26 @@
       powerPreference: 'high-performance',
       alpha: false
     });
-    // Mobilde de keskin Retina HD çözünürlük (2.0x + antialias: true -> Bulanıklık ve tırtıklanma sıfır!)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.0));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    // Tam Keskin Retina HD Çözünürlük (2.5x'e kadar + antialias + keskin kontrast!)
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.outputEncoding = THREE.sRGBEncoding;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
-    const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4);
+    renderer.toneMapping = THREE.NoToneMapping;
+    const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4);
     renderer.shadowMap.enabled = !isMobile;
     if (!isMobile) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x4fc3f7);
-    // Puslu görüntüyü tamamen kaldır: 380 birim içinde %0 sis, sadece çok uzak ufukta yumuşak geçiş!
-    scene.fog = new THREE.Fog(0x7cd4ff, 380, 1080);
+    scene.fog = new THREE.Fog(0x7cd4ff, 420, 1150);
 
     const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.4, 1250);
 
-    // Canlı, kontrastlı 3 noktalı güneş ışığı
-    const hemiLight = new THREE.HemisphereLight(0xdbf4ff, 0x2f7d32, 0.64);
+    // Keskin, yüksek kontrastlı doğal güneş ışığı
+    const hemiLight = new THREE.HemisphereLight(0xdff5ff, 0x266e2a, 0.56);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff6dc, 1.16);
+    const sunLight = new THREE.DirectionalLight(0xfff8e6, 1.24);
     sunLight.position.set(140, 210, 110);
     if (!isMobile) {
       sunLight.castShadow = true;
@@ -3865,11 +3917,14 @@
       if (e.code === 'ArrowDown' || e.code === 'KeyS') input.rev = false;
     });
 
-    window.addEventListener('resize', () => {
+    function handleResize() {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+    }
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
 
     // =========================================================================
     // 13. ANA DÖNGÜ (60 FPS + 4 VİTESLİ MEKANİK + 360° KAMERA + ÇİFTLİK HAYVANLARI)
