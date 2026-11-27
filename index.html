@@ -1662,12 +1662,12 @@
       const bh = getBridgeHeight(x, z);
       const rh = getRampHeight(x, z);
       let h = Math.max(th, bh, rh);
-      // Çimden asfalta yumuşak geçiş (4.6 - 6.8 birim arası pürüzsüz rampa, ani basamak yok!)
+      // Yol üzerinde asfalt kalınlığı kadar (+0.06) yukarıda sür -> Zemine tam sıfır ve pürüzsüz!
       if (roadSamples.length > 0 && bh < -100 && rh < -100) {
         const rd = distToAnyRoad(x, z);
-        if (rd < 6.8) {
-          const blend = rd <= 4.6 ? 1.0 : (6.8 - rd) / 2.2;
-          const roadTarget = Math.max(th, 0.72) + 0.20 * blend;
+        if (rd < 6.4) {
+          const blend = rd <= 4.6 ? 1.0 : (6.4 - rd) / 1.8;
+          const roadTarget = Math.max(th, 0.72) + 0.06 * blend;
           h = Math.max(h, roadTarget);
         }
       }
@@ -2199,55 +2199,26 @@
     const roadMat = new THREE.MeshLambertMaterial({
       map: roadTex,
       polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4
     });
+    const curbMat = new THREE.MeshLambertMaterial({ color: 0x5c6470 });
     const junctionMat = new THREE.MeshLambertMaterial({
       color: 0x3b424d,
       polygonOffset: true,
-      polygonOffsetFactor: -3,
-      polygonOffsetUnits: -3
+      polygonOffsetFactor: -5,
+      polygonOffsetUnits: -5
     });
 
     function buildRoadRibbon(pts, roadWidth, closed, customYs) {
       const positions = [], uvs = [], indices = [];
+      const skirtPos = [], skirtIdx = [];
       const count = closed ? pts.length : pts.length - 1;
-      const rawYs = [];
+      const leftPts = [], rightPts = [];
 
       for (let i = 0; i <= count; i++) {
         const p = pts[i % pts.length];
         roadSamples.push({ x: p.x, z: p.z });
-        if (customYs && customYs[i % pts.length] !== undefined) {
-          rawYs.push(customYs[i % pts.length]);
-        } else {
-          const next = pts[(i + 1) % pts.length];
-          const prev = pts[(i - 1 + pts.length) % pts.length];
-          const dir = closed || i < count
-            ? new THREE.Vector3().subVectors(next, p).normalize()
-            : new THREE.Vector3().subVectors(p, prev).normalize();
-          const side = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
-          const left = p.clone().addScaledVector(side, -roadWidth * 0.5);
-          const right = p.clone().addScaledVector(side, roadWidth * 0.5);
-          const midY = Math.max(getMeshTerrainHeight(p.x, p.z), getBridgeHeight(p.x, p.z), 0.72);
-          const lY = Math.max(getMeshTerrainHeight(left.x, left.z), getBridgeHeight(left.x, left.z), 0.72);
-          const rY = Math.max(getMeshTerrainHeight(right.x, right.z), getBridgeHeight(right.x, right.z), 0.72);
-          rawYs.push(Math.max(midY, lY, rY) + 0.20);
-        }
-      }
-
-      // Pürüzsüz yükseklik yumuşatması (ani basamak veya kırık geçiş olmaz!)
-      const smoothYs = rawYs.slice();
-      for (let pass = 0; pass < 2; pass++) {
-        for (let i = 0; i <= count; i++) {
-          if (!closed && (i === 0 || i === count)) continue;
-          const prevI = (i - 1 + (count + 1)) % (count + 1);
-          const nextI = (i + 1) % (count + 1);
-          smoothYs[i] = Math.max(rawYs[i], (smoothYs[prevI] + smoothYs[i] * 2 + smoothYs[nextI]) * 0.25);
-        }
-      }
-
-      for (let i = 0; i <= count; i++) {
-        const p = pts[i % pts.length];
         const next = pts[(i + 1) % pts.length];
         const prev = pts[(i - 1 + pts.length) % pts.length];
         const dir = closed || i < count
@@ -2257,16 +2228,46 @@
 
         const left = p.clone().addScaledVector(side, -roadWidth * 0.5);
         const right = p.clone().addScaledVector(side, roadWidth * 0.5);
-        left.y = smoothYs[i];
-        right.y = smoothYs[i];
 
+        if (customYs && customYs[i % pts.length] !== undefined) {
+          left.y = customYs[i % pts.length];
+          right.y = customYs[i % pts.length];
+        } else {
+          // Sol ve sağ kenar kendi zemin yüksekliğine tam sıfır oturur (+0.07) -> Havada kalmaz!
+          const lY = Math.max(getMeshTerrainHeight(left.x, left.z), getBridgeHeight(left.x, left.z), 0.72);
+          const rY = Math.max(getMeshTerrainHeight(right.x, right.z), getBridgeHeight(right.x, right.z), 0.72);
+          left.y = lY + 0.07;
+          right.y = rY + 0.07;
+        }
+        leftPts.push(left);
+        rightPts.push(right);
+      }
+
+      for (let i = 0; i <= count; i++) {
+        const left = leftPts[i];
+        const right = rightPts[i];
         positions.push(left.x, left.y, left.z, right.x, right.y, right.z);
         uvs.push(0, i * 0.7, 1, i * 0.7);
         if (i < count) {
           const base = i * 2;
           indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
         }
+
+        // Yol kenarı dolgu eteği (toprağın 1.8 birim altına iner -> Hiçbir açıdan altı boş görünmez!)
+        const sBase = i * 4;
+        skirtPos.push(
+          left.x, left.y, left.z,
+          left.x, left.y - 1.8, left.z,
+          right.x, right.y, right.z,
+          right.x, right.y - 1.8, right.z
+        );
+        if (i < count) {
+          // Sol etek + Sağ etek
+          skirtIdx.push(sBase, sBase + 4, sBase + 1, sBase + 1, sBase + 4, sBase + 5);
+          skirtIdx.push(sBase + 2, sBase + 3, sBase + 6, sBase + 3, sBase + 7, sBase + 6);
+        }
       }
+
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
@@ -2275,13 +2276,19 @@
       const rm = new THREE.Mesh(geo, roadMat);
       if (!isMobile) rm.receiveShadow = true;
       scene.add(rm);
+
+      const sGeo = new THREE.BufferGeometry();
+      sGeo.setAttribute('position', new THREE.Float32BufferAttribute(skirtPos, 3));
+      sGeo.setIndex(skirtIdx);
+      sGeo.computeVertexNormals();
+      scene.add(new THREE.Mesh(sGeo, curbMat));
     }
 
-    // Düzgün Kavşak / Meydan Dairesi (Yol birleşimlerinde üst üste binme ve çirkin kesik olmaz!)
+    // Zemine tam gömülü yuvarlak kavşak / meydan
     function addRoundabout(cx, cz, radius) {
-      const y = Math.max(getMeshTerrainHeight(cx, cz), 0.75) + 0.25;
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius + 0.4, 0.22, 24), junctionMat);
-      disc.position.set(cx, y - 0.10, cz);
+      const y = Math.max(getMeshTerrainHeight(cx, cz), 0.75) + 0.09;
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius + 0.8, 2.4, 24), junctionMat);
+      disc.position.set(cx, y - 1.2, cz);
       const ring = new THREE.Mesh(new THREE.RingGeometry(radius - 0.7, radius - 0.2, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
       ring.rotation.x = -Math.PI / 2; ring.position.set(cx, y + 0.02, cz);
       const centerDot = new THREE.Mesh(new THREE.CircleGeometry(2.1, 18), new THREE.MeshBasicMaterial({ color: 0x43c43b }));
@@ -2309,7 +2316,7 @@
       const t = i / 16;
       const x = 18.0 + t * (VILLAGE_BRIDGE.xStart - 17.6); // Kavşaktan tam köprü girişine (64.4)
       const z = VILLAGE_BRIDGE.z;
-      const baseY = Math.max(getMeshTerrainHeight(x, z), 0.72) + 0.21;
+      const baseY = Math.max(getMeshTerrainHeight(x, z), 0.72) + 0.07;
       // Son %35'te köprü yüksekliğine (2.3) pürüzsüz rampa!
       const bridgeBlend = t > 0.65 ? (t - 0.65) / 0.35 : 0;
       const y = baseY * (1 - bridgeBlend) + (VILLAGE_BRIDGE.baseH + 0.02) * bridgeBlend;
@@ -2325,7 +2332,7 @@
       const t = i / 18;
       const x = (VILLAGE_BRIDGE.xEnd - 0.4) + t * 72.0; // Köprü çıkışından (155.6) -> Köy meydanına (227.6)
       const z = VILLAGE_BRIDGE.z + Math.sin(t * Math.PI) * 5;
-      const baseY = Math.max(getMeshTerrainHeight(x, z), 0.72) + 0.21;
+      const baseY = Math.max(getMeshTerrainHeight(x, z), 0.72) + 0.07;
       const bridgeBlend = t < 0.28 ? 1 - (t / 0.28) : 0;
       const y = baseY * (1 - bridgeBlend) + (VILLAGE_BRIDGE.baseH + 0.02) * bridgeBlend;
       villageRoadPts.push(new THREE.Vector3(x, y, z));
