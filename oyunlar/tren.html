@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#1e88e5" />
-  <title>3D Buharlı Tren & İstasyon - Royan</title>
+  <title>3D Dev Tren & Lunapark Dünyası - Royan</title>
   <link rel="icon" type="image/svg+xml" href="../icon.svg" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
@@ -26,30 +26,30 @@
     .home-btn { background: linear-gradient(180deg, #ff922b, #f76707); }
     .cam-btn { background: linear-gradient(180deg, #63e6be, #20c997); }
     .info-pill {
-      background: rgba(255,255,255,0.93); border: 4px solid #ffd43b; border-radius: 999px;
+      background: rgba(255,255,255,0.94); border: 4px solid #ffd43b; border-radius: 999px;
       padding: 6px 16px; font-size: clamp(13px, 3.4vw, 19px); font-weight: 900; color: #1d4ed8;
       box-shadow: 0 6px 16px rgba(0,0,0,0.2); white-space: nowrap;
     }
     .bottom-hud {
       position: fixed; bottom: max(12px, env(safe-area-inset-bottom, 12px)); left: 0; right: 0; z-index: 20;
-      display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
     }
     .passenger-bar {
-      pointer-events: auto; display: flex; gap: 8px; padding: 6px 12px;
-      background: rgba(255,255,255,0.88); border: 3px solid #fff; border-radius: 999px;
+      pointer-events: auto; display: flex; gap: 8px; padding: 6px 10px;
+      background: rgba(255,255,255,0.90); border: 3px solid #fff; border-radius: 999px;
       box-shadow: 0 8px 20px rgba(0,0,0,0.2);
     }
     .p-btn {
       width: 48px; height: 48px; border-radius: 50%; border: 3px solid #fff;
-      font-size: 25px; display: flex; align-items: center; justify-content: center;
-      cursor: pointer; background: linear-gradient(180deg, #74c0fc, #228be6);
-      box-shadow: 0 4px 8px rgba(0,0,0,0.18); transition: transform 0.12s ease;
+      overflow: hidden; cursor: pointer; padding: 0;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.22); transition: transform 0.12s ease;
     }
+    .p-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .p-btn:active { transform: scale(0.86); }
     .controls { display: flex; gap: 12px; pointer-events: none; }
     .action-btn {
       pointer-events: auto; border: 5px solid #fff; border-radius: 999px;
-      padding: 11px 22px; font-size: clamp(17px, 4.2vw, 22px); font-weight: 900; color: #fff;
+      padding: 10px 22px; font-size: clamp(16px, 4vw, 22px); font-weight: 900; color: #fff;
       cursor: pointer; display: flex; align-items: center; gap: 8px;
       box-shadow: 0 8px 0 rgba(0,0,0,0.24), 0 12px 24px rgba(0,0,0,0.26);
       transition: transform 0.1s ease;
@@ -64,14 +64,14 @@
   <canvas id="c"></canvas>
   <div class="top-bar">
     <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
-    <div class="info-pill" id="info">🚂 3D Tren Macerası!</div>
+    <div class="info-pill" id="info">🚂 Dev Tren Dünyası!</div>
     <button class="btn cam-btn" id="btn-cam" aria-label="Kamera">🎥</button>
   </div>
   <div class="bottom-hud">
     <div class="passenger-bar" id="pbar"></div>
     <div class="controls">
       <button class="action-btn btn-whistle" id="btn-whistle" type="button">📯 DÜDÜK</button>
-      <button class="action-btn btn-go" id="btn-go" type="button">🚂 HIZLAN</button>
+      <button class="action-btn btn-go" id="btn-go" type="button">⚡ HIZLAN</button>
     </div>
   </div>
 
@@ -88,199 +88,327 @@
     renderer.outputEncoding = THREE.sRGBEncoding;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x52c7fa);
-    scene.fog = new THREE.Fog(0x88dcff, 120, 320);
+    scene.background = new THREE.Color(0x4fc3f7);
+    scene.fog = new THREE.Fog(0x88dcff, 260, 760);
 
-    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.4, 420);
-    scene.add(new THREE.HemisphereLight(0xe5f7ff, 0x2f7d32, 0.72));
-    const sun = new THREE.DirectionalLight(0xfff6dc, 1.2);
-    sun.position.set(80, 110, 60);
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.4, 920);
+    scene.add(new THREE.HemisphereLight(0xe5f7ff, 0x266e2a, 0.65));
+    const sun = new THREE.DirectionalLight(0xfff8e6, 1.24);
+    sun.position.set(160, 210, 120);
     scene.add(sun);
 
-    // Zemin + Nehir + Dağlar
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(220, 48), new THREE.MeshPhongMaterial({ color: 0x47bf3c, shininess: 8 }));
+    // 4 KAT BÜYÜK DÜNYA: Çayır + Geniş Nehir + Güney Deniz Koyu!
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(460, 56), new THREE.MeshPhongMaterial({ color: 0x43be38, shininess: 8 }));
     ground.rotation.x = -Math.PI / 2; scene.add(ground);
 
-    const river = new THREE.Mesh(new THREE.PlaneGeometry(24, 240), new THREE.MeshPhongMaterial({ color: 0x0099f0, specular: 0xffffff, shininess: 110 }));
-    river.rotation.x = -Math.PI / 2; river.position.set(0, 0.06, 0); scene.add(river);
+    // Parlayan Nehir + Deniz Koyu
+    const waterM = new THREE.MeshPhongMaterial({ color: 0x0099f0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.9 });
+    const river = new THREE.Mesh(new THREE.PlaneGeometry(46, 520), waterM);
+    river.rotation.x = -Math.PI / 2; river.position.set(0, 0.08, 0); scene.add(river);
+    const seaBay = new THREE.Mesh(new THREE.CircleGeometry(180, 40), waterM);
+    seaBay.rotation.x = -Math.PI / 2; seaBay.position.set(130, 0.09, 175); scene.add(seaBay);
+    const sand = new THREE.Mesh(new THREE.RingGeometry(176, 206, 40), new THREE.MeshLambertMaterial({ color: 0xf5cb5c, side: THREE.DoubleSide }));
+    sand.rotation.x = -Math.PI / 2; sand.position.set(130, 0.05, 175); scene.add(sand);
 
-    // Karlı Dağlar & Çam Ormanı
-    const rockM = new THREE.MeshPhongMaterial({ color: 0x7a7670, shininess: 12 });
-    const snowM = new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 20 });
-    [[-65, -55, 28, 38], [62, -60, 30, 42], [0, -78, 32, 34], [-72, 48, 22, 26], [70, 52, 24, 28]].forEach(([mx, mz, mr, mh]) => {
-      const m = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 10), rockM);
-      m.position.set(mx, mh * 0.5 - 0.5, mz);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(mr * 0.42, mh * 0.42, 10), snowM);
-      cap.position.set(mx, mh * 0.78 - 0.5, mz);
+    // 4x BÜYÜK KIVRIMLI 3D DEMİRYOLU HATTI (RX = 148, RZ = 104 + doğal S-kıvrımları!)
+    function getTrackPos(t) {
+      const x = Math.cos(t) * 148 + Math.sin(t * 2) * 18;
+      const z = Math.sin(t) * 104 + Math.cos(t * 3) * 10;
+      return new THREE.Vector3(x, 0.3, z);
+    }
+    function getTrackAngle(t) {
+      const p0 = getTrackPos(t), p1 = getTrackPos(t + 0.004);
+      return Math.atan2(p1.x - p0.x, p1.z - p0.z);
+    }
+
+    // Ahşap Traversler (InstancedMesh -> 1 çizim çağrısı, 60 FPS!)
+    const tieM = new THREE.MeshLambertMaterial({ color: 0x6b4226 });
+    const railM = new THREE.MeshPhongMaterial({ color: 0xdbe2ea, shininess: 130 });
+    const tieCount = 340;
+    const tieInst = new THREE.InstancedMesh(new THREE.BoxGeometry(3.6, 0.24, 0.6), tieM, tieCount);
+    const dum = new THREE.Object3D();
+    for (let i = 0; i < tieCount; i++) {
+      const t = (i / tieCount) * Math.PI * 2;
+      const p = getTrackPos(t), a = getTrackAngle(t);
+      dum.position.set(p.x, 0.16, p.z); dum.rotation.set(0, a, 0); dum.scale.set(1, 1, 1);
+      dum.updateMatrix(); tieInst.setMatrixAt(i, dum.matrix);
+    }
+    tieInst.instanceMatrix.needsUpdate = true; scene.add(tieInst);
+
+    [-1.18, 1.18].forEach((offset) => {
+      const pts = [];
+      for (let i = 0; i <= 220; i++) {
+        const t = (i / 220) * Math.PI * 2;
+        const p = getTrackPos(t), ang = getTrackAngle(t);
+        pts.push(new THREE.Vector3(p.x + Math.cos(ang) * offset, 0.38, p.z - Math.sin(ang) * offset));
+      }
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 240, 0.13, 6, true), railM));
+    });
+
+    // =========================================================================
+    // 6 FARKLI TEMALI BÖLGE: LUNAPARK, BÜYÜK KÖPRÜ, DAĞ TÜNELİ, ÇİFTLİK, PLAJ, İSTASYON
+    // =========================================================================
+    const redSteel = new THREE.MeshPhongMaterial({ color: 0xd62828, shininess: 80 });
+    const whiteM = new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 40 });
+    const goldM = new THREE.MeshPhongMaterial({ color: 0xffd43b, shininess: 120 });
+
+    // 1. 🌉 BÜYÜK KIRMIZI DEMİR KEMER KÖPRÜLERİ (Nehir geçişlerinde: z ≈ +104 ve z ≈ -104)
+    function buildArchBridge(bx, bz, rotY) {
+      const bg = new THREE.Group();
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(56, 0.8, 6.2), new THREE.MeshLambertMaterial({ color: 0x495057 }));
+      deck.position.y = 0.0; bg.add(deck);
+      [-2.8, 2.8].forEach((sz) => {
+        const arch = new THREE.Mesh(new THREE.TorusGeometry(24, 0.75, 8, 24, Math.PI), redSteel);
+        arch.position.set(0, 0, sz); bg.add(arch);
+        for (let vx = -20; vx <= 20; vx += 5) {
+          const h = Math.sqrt(Math.max(0, 24 * 24 - vx * vx));
+          const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, h, 6), redSteel);
+          strut.position.set(vx, h * 0.5, sz); bg.add(strut);
+        }
+      });
+      bg.position.set(bx, 0.1, bz); bg.rotation.y = rotY;
+      scene.add(bg);
+    }
+    buildArchBridge(0, 104, 0);
+    buildArchBridge(0, -104, 0);
+
+    // 2. 🎡 RENKLİ LUNAPARK (Dev Dönen Dönme Dolap + Atlıkarınca + Işık Direkleri!)
+    let ferrisWheel = null, carouselTop = null;
+    (function buildLunapark(lx, lz) {
+      const lp = new THREE.Group();
+      // Dev Dönme Dolap (Ferris Wheel)
+      const fw = new THREE.Group();
+      fw.position.set(0, 20, 0);
+      const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(16, 0.55, 8, 28), whiteM);
+      fw.add(wheelRim);
+      const cabinCols = [0xff595e, 0xffca3a, 0x8ac926, 0x1982c4, 0x9b5de5, 0xff70a6];
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 32, 6), goldM);
+        spoke.rotation.z = a; fw.add(spoke);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 2.2), new THREE.MeshPhongMaterial({ color: cabinCols[i % cabinCols.length], shininess: 90 }));
+        cab.position.set(Math.cos(a) * 16, Math.sin(a) * 16, 0);
+        fw.add(cab);
+      }
+      ferrisWheel = fw;
+      lp.add(fw);
+      // Dönme dolap ayakları
+      [-1, 1].forEach((s) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 24, 8), redSteel);
+        leg.position.set(s * 6, 10, -1.8); leg.rotation.z = s * 0.28; lp.add(leg);
+        const leg2 = leg.clone(); leg2.position.z = 1.8; lp.add(leg2);
+      });
+
+      // Dönen Atlıkarınca (Carousel)
+      const carG = new THREE.Group();
+      carG.position.set(28, 0, 12);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(9.5, 10.2, 1.4, 16), redSteel); base.position.y = 0.7;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 10, 10), goldM); pole.position.y = 5.5;
+      carouselTop = new THREE.Group(); carouselTop.position.y = 0;
+      const tent = new THREE.Mesh(new THREE.ConeGeometry(10.5, 5.2, 12), redSteel); tent.position.y = 11.2;
+      carouselTop.add(tent);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 8.5, 6), goldM);
+        p.position.set(Math.cos(a) * 7, 5.2, Math.sin(a) * 7);
+        const horse = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.3, 2.4), new THREE.MeshPhongMaterial({ color: cabinCols[i] }));
+        horse.position.set(Math.cos(a) * 7, 3.8 + (i % 2) * 0.8, Math.sin(a) * 7);
+        horse.rotation.y = -a;
+        carouselTop.add(p, horse);
+      }
+      carG.add(base, pole, carouselTop);
+      lp.add(carG);
+
+      lp.position.set(lx, 0, lz);
+      scene.add(lp);
+    })(-115, 68);
+
+    // 3. 🏔️ KARLI ALP DAĞLARI & BÜYÜK TAŞ TÜNEL (Kuzeyde)
+    const rockM = new THREE.MeshPhongMaterial({ color: 0x7a7670, shininess: 10 });
+    const snowM = new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 22 });
+    [[-150, -140, 52, 74], [-40, -165, 58, 86], [70, -155, 55, 78], [185, -110, 48, 66], [-210, -20, 45, 58]].forEach(([mx, mz, mr, mh]) => {
+      const m = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 12), rockM); m.position.set(mx, mh * 0.5 - 1, mz);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(mr * 0.42, mh * 0.42, 12), snowM); cap.position.set(mx, mh * 0.78 - 1, mz);
       scene.add(m, cap);
     });
 
-    const trunkM = new THREE.MeshLambertMaterial({ color: 0x7c4a1e });
-    const pineM = new THREE.MeshPhongMaterial({ color: 0x248232, shininess: 14 });
-    for (let i = 0; i < 48; i++) {
-      const a = (i / 48) * Math.PI * 2;
-      const r = (i % 2 === 0) ? (60 + (i % 5) * 6) : (16 + (i % 3) * 5);
-      const tx = Math.cos(a) * r * 1.15, tz = Math.sin(a) * r * 0.82;
-      if (Math.abs(tx) < 15) continue;
-      const tg = new THREE.Group();
-      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 2.2, 6), trunkM); tr.position.y = 1.1;
-      const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.1, 4.4, 7), pineM); c1.position.y = 3.8;
-      tg.add(tr, c1); tg.position.set(tx, 0, tz); scene.add(tg);
-    }
-
-    // 3D Oval Demiryolu (Raylar + Ahşap Traversler + Taş Tünel + İstasyon + Nehir Köprüsü)
-    const RX = 48, RZ = 32;
-    function getTrackPos(t) {
-      return new THREE.Vector3(Math.cos(t) * RX, 0.25, Math.sin(t) * RZ);
-    }
-    function getTrackAngle(t) {
-      const dx = -Math.sin(t) * RX, dz = Math.cos(t) * RZ;
-      return Math.atan2(dx, dz);
-    }
-
-    const tieM = new THREE.MeshLambertMaterial({ color: 0x6b4226 });
-    const railM = new THREE.MeshPhongMaterial({ color: 0xdbe2ea, shininess: 120 });
-    const tieCount = 130;
-    for (let i = 0; i < tieCount; i++) {
-      const t = (i / tieCount) * Math.PI * 2;
-      const p = getTrackPos(t), ang = getTrackAngle(t);
-      const tie = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 0.55), tieM);
-      tie.position.set(p.x, 0.14, p.z); tie.rotation.y = ang;
-      scene.add(tie);
-    }
-    // Çift Çelik Ray
-    [-1.15, 1.15].forEach((offset) => {
-      const pts = [];
-      for (let i = 0; i <= 120; i++) {
-        const t = (i / 120) * Math.PI * 2;
-        const p = getTrackPos(t), ang = getTrackAngle(t);
-        pts.push(new THREE.Vector3(p.x + Math.cos(ang) * offset, 0.34, p.z - Math.sin(ang) * offset));
-      }
-      const curve = new THREE.CatmullRomCurve3(pts, true);
-      scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.12, 6, true), railM));
-    });
-
-    // Nehir Üzeri 2 Ahşap Demiryolu Köprüsü (z = +32 ve z = -32)
-    [RZ, -RZ].forEach((bz) => {
-      const br = new THREE.Mesh(new THREE.BoxGeometry(28, 0.5, 4.6), tieM);
-      br.position.set(0, 0.05, bz); scene.add(br);
-    });
-
-    // Şirin Kırmızı Çatılı Tren İstasyonu (Güneyde)
-    const st = new THREE.Group();
-    const stWall = new THREE.Mesh(new THREE.BoxGeometry(11, 4.2, 5.5), new THREE.MeshPhongMaterial({ color: 0xfff8eb })); stWall.position.y = 2.1;
-    const stRoof = new THREE.Mesh(new THREE.ConeGeometry(8.5, 3.0, 4), new THREE.MeshPhongMaterial({ color: 0xe03131 })); stRoof.position.y = 5.6; stRoof.rotation.y = Math.PI / 4; stRoof.scale.set(1.05, 1, 0.65);
-    const plat = new THREE.Mesh(new THREE.BoxGeometry(15, 0.5, 3.2), new THREE.MeshLambertMaterial({ color: 0xadb5bd })); plat.position.set(0, 0.25, -4.0);
-    st.add(stWall, stRoof, plat);
-    st.position.set(0, 0, RZ + 8.5); scene.add(st);
-
-    // Taş Dağ Tüneli (Kuzeyde)
+    // Uzun Taş Dağ Tüneli (t = 4.35 civarında rayın tam üstünde!)
+    const tunT = 4.35, tunP = getTrackPos(tunT), tunA = getTrackAngle(tunT);
     const tunnel = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.2, 4.6, 14, 14, 1, true, 0, Math.PI),
-      new THREE.MeshPhongMaterial({ color: 0x6c757d, side: THREE.DoubleSide })
+      new THREE.CylinderGeometry(4.8, 5.4, 24, 14, 1, true, 0, Math.PI),
+      new THREE.MeshPhongMaterial({ color: 0x5c636a, side: THREE.DoubleSide })
     );
-    tunnel.rotation.z = Math.PI / 2; tunnel.rotation.y = Math.PI / 2;
-    tunnel.position.set(-28, 0.2, -RZ + 3.5);
-    tunnel.rotation.y = 0.45;
-    scene.add(tunnel);
+    tunnel.rotation.z = Math.PI / 2;
+    const tunHolder = new THREE.Group();
+    tunHolder.add(tunnel);
+    tunHolder.position.set(tunP.x, 0.2, tunP.z);
+    tunHolder.rotation.y = tunA + Math.PI / 2;
+    scene.add(tunHolder);
 
-    // ULTRA DETAYLI 3D BUHARLI LOKOMOTİF + 3 VAGON
-    const redPaint = new THREE.MeshPhongMaterial({ color: 0xe6242a, shininess: 110, specular: 0x888888 });
-    const blackMetal = new THREE.MeshPhongMaterial({ color: 0x1e222a, shininess: 90 });
-    const brassMat = new THREE.MeshPhongMaterial({ color: 0xffd43b, shininess: 140 });
+    // 4. 🏡 ÇİFTLİK KÖYÜ & DÖNEN YEL DEĞİRMENLERİ (Doğuda)
+    const windmills = [];
+    (function buildFarmArea(fx, fz) {
+      const barn = new THREE.Group();
+      const bBox = new THREE.Mesh(new THREE.BoxGeometry(14, 8, 18), redSteel); bBox.position.y = 4;
+      const bRoof = new THREE.Mesh(new THREE.ConeGeometry(12.5, 5.5, 4), new THREE.MeshLambertMaterial({ color: 0x343a40 }));
+      bRoof.position.y = 10.6; bRoof.rotation.y = Math.PI / 4; bRoof.scale.set(0.85, 1, 1.05);
+      barn.add(bBox, bRoof); barn.position.set(fx, 0, fz); scene.add(barn);
+
+      // 2 Yel Değirmeni
+      [[fx - 24, fz - 22], [fx + 18, fz + 28]].forEach(([wx, wz]) => {
+        const wg = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 3.2, 12, 10), whiteM); body.position.y = 6;
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(2.5, 2.8, 10), redSteel); cap.position.y = 13.4;
+        const hub = new THREE.Group(); hub.position.set(0, 10.5, 2.4);
+        for (let i = 0; i < 4; i++) {
+          const bl = new THREE.Mesh(new THREE.BoxGeometry(1.0, 6.2, 0.2), goldM);
+          bl.position.set(Math.sin((i * Math.PI) / 2) * 3.1, Math.cos((i * Math.PI) / 2) * 3.1, 0);
+          bl.rotation.z = -(i * Math.PI) / 2; hub.add(bl);
+        }
+        wg.add(body, cap, hub); wg.position.set(wx, 0, wz); scene.add(wg);
+        windmills.push(hub);
+      });
+    })(112, -26);
+
+    // 5. 🏖️ DENİZ FENERİ (Güneydoğu Plajında)
+    (function buildLighthouse(x, z) {
+      const lg = new THREE.Group();
+      for (let i = 0; i < 6; i++) {
+        const s = new THREE.Mesh(new THREE.CylinderGeometry(2.6 - i * 0.22, 2.8 - i * 0.22, 3.2, 12), i % 2 === 0 ? whiteM : redSteel);
+        s.position.y = 1.6 + i * 3.2; lg.add(s);
+      }
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 2.4, 10), new THREE.MeshBasicMaterial({ color: 0xfff3a0 }));
+      top.position.y = 20.4; lg.add(top);
+      lg.position.set(x, 0, z); scene.add(lg);
+    })(92, 122);
+
+    // 6. 🚉 BÜYÜK MERKEZ TREN İSTASYONU (Batıda)
+    (function buildStation() {
+      const sp = getTrackPos(Math.PI), sa = getTrackAngle(Math.PI);
+      const sg = new THREE.Group();
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(14, 5.5, 8), new THREE.MeshPhongMaterial({ color: 0xfff8eb })); wall.position.y = 2.75;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(11, 3.8, 4), redSteel); roof.position.y = 7.4; roof.rotation.y = Math.PI / 4; roof.scale.set(1.05, 1, 0.72);
+      const plat = new THREE.Mesh(new THREE.BoxGeometry(20, 0.6, 4), new THREE.MeshLambertMaterial({ color: 0xadb5bd })); plat.position.set(0, 0.3, -5.5);
+      sg.add(wall, roof, plat);
+      sg.position.set(sp.x - 14, 0, sp.z); sg.rotation.y = sa + Math.PI / 2;
+      scene.add(sg);
+    })();
+
+    // Orman Ağaçları (InstancedMesh -> 60 FPS!)
+    const treeCount = 110;
+    const tTrunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.4, 0.6, 3.0, 6), new THREE.MeshLambertMaterial({ color: 0x7c4a1e }), treeCount);
+    const tCone = new THREE.InstancedMesh(new THREE.ConeGeometry(2.8, 6.4, 7), new THREE.MeshPhongMaterial({ color: 0x248232 }), treeCount);
+    let tIdx = 0;
+    for (let i = 0; i < 200 && tIdx < treeCount; i++) {
+      const a = (i * 2.39996) % (Math.PI * 2);
+      const r = 45 + (i % 9) * 24;
+      const tx = Math.cos(a) * r * 1.2, tz = Math.sin(a) * r * 0.9;
+      if (Math.abs(tx) < 32 || Math.hypot(tx - 130, tz - 175) < 195 || Math.hypot(tx + 115, tz - 68) < 42) continue;
+      // Raydan uzak olsun
+      let nearRail = false;
+      for (let k = 0; k < 40; k++) {
+        const rp = getTrackPos((k / 40) * Math.PI * 2);
+        if (Math.hypot(tx - rp.x, tz - rp.z) < 14) { nearRail = true; break; }
+      }
+      if (nearRail) continue;
+      const sc = 0.9 + (i % 4) * 0.28;
+      dum.rotation.set(0, a, 0); dum.scale.setScalar(sc);
+      dum.position.set(tx, 1.5 * sc, tz); dum.updateMatrix(); tTrunk.setMatrixAt(tIdx, dum.matrix);
+      dum.position.set(tx, 5.0 * sc, tz); dum.updateMatrix(); tCone.setMatrixAt(tIdx, dum.matrix);
+      tIdx++;
+    }
+    tTrunk.count = tIdx; tCone.count = tIdx;
+    tTrunk.instanceMatrix.needsUpdate = true; tCone.instanceMatrix.needsUpdate = true;
+    scene.add(tTrunk, tCone);
+
+    // 3D BUHARLI LOKOMOTİF + 3 RENKLİ VAGON (GERÇEK HAYVAN FOTOĞRAFLI YOLCULAR!)
+    const blackMetal = new THREE.MeshPhongMaterial({ color: 0x1e222a, shininess: 95 });
     const glassM = new THREE.MeshPhongMaterial({ color: 0x90e0ef, shininess: 140 });
-
     const loco = new THREE.Group();
     const wheels = [];
     const addTrainWheel = (parent, x, y, z, r) => {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.28, 14), redPaint);
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.28, 14), redSteel);
       w.rotation.z = Math.PI / 2; w.position.set(x, y, z);
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.45, r * 0.45, 0.32, 8), brassMat);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.45, r * 0.45, 0.32, 8), goldM);
       rim.rotation.z = Math.PI / 2; rim.position.set(x, y, z);
       parent.add(w, rim); wheels.push(w);
     };
 
-    const baseFrame = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.65, 6.8), blackMetal); baseFrame.position.y = 0.95; loco.add(baseFrame);
-    const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 4.2, 16), redPaint); boiler.rotation.x = Math.PI / 2; boiler.position.set(0, 2.05, 1.0); loco.add(boiler);
-    const frontCap = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.35, 16), blackMetal); frontCap.rotation.x = Math.PI / 2; frontCap.position.set(0, 2.05, 3.15); loco.add(frontCap);
-    const headlamp = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfff8b5 })); headlamp.position.set(0, 2.55, 3.35); loco.add(headlamp);
-    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.32, 1.65, 12), blackMetal); stack.position.set(0, 3.55, 2.25); loco.add(stack);
-    const stackRim = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.45, 0.28, 12), brassMat); stackRim.position.set(0, 4.4, 2.25); loco.add(stackRim);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.58, 12, 10), brassMat); dome.position.set(0, 3.18, 0.55); loco.add(dome);
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.75, 2.65, 2.45), redPaint); cab.position.set(0, 2.55, -2.0); loco.add(cab);
-    const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.28, 2.85), brassMat); cabRoof.position.set(0, 3.98, -2.0); loco.add(cabRoof);
-    const cabWin = new THREE.Mesh(new THREE.BoxGeometry(2.82, 0.95, 1.4), glassM); cabWin.position.set(0, 2.95, -2.0); loco.add(cabWin);
-    const cow = new THREE.Mesh(new THREE.ConeGeometry(1.35, 1.4, 4), blackMetal); cow.rotation.x = Math.PI / 2; cow.rotation.y = Math.PI / 4; cow.position.set(0, 0.72, 3.95); loco.add(cow);
-    [-1.42, 1.42].forEach((wx) => { addTrainWheel(loco, wx, 0.72, 2.0, 0.68); addTrainWheel(loco, wx, 0.78, 0.2, 0.76); addTrainWheel(loco, wx, 0.78, -1.8, 0.76); });
+    const baseFrame = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.65, 7.0), blackMetal); baseFrame.position.y = 0.95; loco.add(baseFrame);
+    const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 4.3, 16), redSteel); boiler.rotation.x = Math.PI / 2; boiler.position.set(0, 2.08, 1.0); loco.add(boiler);
+    const frontCap = new THREE.Mesh(new THREE.CylinderGeometry(1.20, 1.20, 0.36, 16), blackMetal); frontCap.rotation.x = Math.PI / 2; frontCap.position.set(0, 2.08, 3.2); loco.add(frontCap);
+    const headlamp = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfff8b5 })); headlamp.position.set(0, 2.58, 3.42); loco.add(headlamp);
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.32, 1.7, 12), blackMetal); stack.position.set(0, 3.6, 2.28); loco.add(stack);
+    const stackRim = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.46, 0.28, 12), goldM); stackRim.position.set(0, 4.46, 2.28); loco.add(stackRim);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 10), goldM); dome.position.set(0, 3.2, 0.55); loco.add(dome);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.7, 2.5), redSteel); cab.position.set(0, 2.58, -2.05); loco.add(cab);
+    const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.28, 2.9), goldM); cabRoof.position.set(0, 4.02, -2.05); loco.add(cabRoof);
+    const cabWin = new THREE.Mesh(new THREE.BoxGeometry(2.88, 0.98, 1.45), glassM); cabWin.position.set(0, 2.98, -2.05); loco.add(cabWin);
+    const cow = new THREE.Mesh(new THREE.ConeGeometry(1.38, 1.45, 4), blackMetal); cow.rotation.x = Math.PI / 2; cow.rotation.y = Math.PI / 4; cow.position.set(0, 0.72, 4.0); loco.add(cow);
+    [-1.45, 1.45].forEach((wx) => { addTrainWheel(loco, wx, 0.72, 2.0, 0.68); addTrainWheel(loco, wx, 0.78, 0.2, 0.76); addTrainWheel(loco, wx, 0.78, -1.8, 0.76); });
     scene.add(loco);
 
-    // 3 Renkli Vagon (Yolcu Hayvanlar İçine Biner!)
-    const carColors = [0x228be6, 0x40c057, 0x9c36b5];
-    const wagons = carColors.map((hex) => {
+    const texLoader = new THREE.TextureLoader();
+    const wagons = [0x228be6, 0x40c057, 0x9c36b5].map((hex) => {
       const wg = new THREE.Group();
       const wm = new THREE.MeshPhongMaterial({ color: hex, shininess: 85 });
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.5, 5.2), blackMetal); floor.position.y = 0.85; wg.add(floor);
-      const walls = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.25, 4.9), wm); walls.position.y = 1.65; wg.add(walls);
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.2, 5.05), brassMat); trim.position.y = 2.28; wg.add(trim);
-      [-1.36, 1.36].forEach((wx) => { addTrainWheel(wg, wx, 0.62, 1.6, 0.58); addTrainWheel(wg, wx, 0.62, -1.6, 0.58); });
-      const riderHolder = new THREE.Group(); riderHolder.position.set(0, 2.35, 0); wg.add(riderHolder);
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.5, 5.4), blackMetal); floor.position.y = 0.85; wg.add(floor);
+      const walls = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 5.1), wm); walls.position.y = 1.68; wg.add(walls);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.2, 5.25), goldM); trim.position.y = 2.34; wg.add(trim);
+      [-1.38, 1.38].forEach((wx) => { addTrainWheel(wg, wx, 0.62, 1.65, 0.58); addTrainWheel(wg, wx, 0.62, -1.65, 0.58); });
+      // Gerçek hayvan fotoğrafı yolcu panosu (çift yüzlü!)
+      const signMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+      const portrait = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.0), signMat);
+      portrait.position.set(0, 3.35, 0); portrait.rotation.y = Math.PI / 2;
+      wg.add(portrait);
       scene.add(wg);
-      return { group: wg, riderHolder, hasRider: false };
+      return { group: wg, portrait, signMat };
     });
 
-    // Yolcu Hayvanlar (Dokununca gerçek sesini çıkarıp vagona biner!)
     const RIDERS = [
-      { e: '🐄', col: 0xf8f9fa, url: 'https://assets.mixkit.co/active_storage/sfx/1751/1751-preview.mp3' },
-      { e: '🐎', col: 0x9c5221, url: 'https://assets.mixkit.co/active_storage/sfx/85/85-preview.mp3' },
-      { e: '🐑', col: 0xffffff, url: 'https://assets.mixkit.co/active_storage/sfx/1741/1741-preview.mp3' },
-      { e: '🦁', col: 0xf2b749, url: 'https://assets.mixkit.co/active_storage/sfx/6/6-preview.mp3' },
-      { e: '🐘', col: 0x8d99ae, url: 'https://assets.mixkit.co/active_storage/sfx/224/224-preview.mp3' }
+      { name: 'İnek',  img: './img/cow.jpg',      url: 'https://assets.mixkit.co/active_storage/sfx/1751/1751-preview.mp3' },
+      { name: 'At',    img: './img/horse.jpg',    url: 'https://assets.mixkit.co/active_storage/sfx/85/85-preview.mp3' },
+      { name: 'Koyun', img: './img/sheep.jpg',    url: 'https://assets.mixkit.co/active_storage/sfx/1741/1741-preview.mp3' },
+      { name: 'Aslan', img: './img/lion.jpg',     url: 'https://assets.mixkit.co/active_storage/sfx/6/6-preview.mp3' },
+      { name: 'Fil',   img: './img/elephant.jpg', url: 'https://assets.mixkit.co/active_storage/sfx/224/224-preview.mp3' }
     ];
     let riderSlot = 0;
     const pbar = document.getElementById('pbar');
     RIDERS.forEach((r) => {
       r.audio = new Audio(r.url); r.audio.preload = 'auto';
-      const b = document.createElement('button'); b.className = 'p-btn'; b.textContent = r.e;
+      r.tex = texLoader.load(r.img); r.tex.encoding = THREE.sRGBEncoding;
+      const b = document.createElement('button'); b.className = 'p-btn';
+      b.innerHTML = `<img src="${r.img}" alt="${r.name}" />`;
       b.addEventListener('click', () => {
         try { const cl = r.audio.cloneNode(); cl.volume = 0.9; cl.play().catch(() => {}); } catch (e) {}
-        const w = wagons[riderSlot % wagons.length];
-        riderSlot++;
-        while (w.riderHolder.children.length > 0) w.riderHolder.remove(w.riderHolder.children[0]);
-        // Vagon içine şirin 3D yolcu heykeli + neşeli kafa!
-        const mat = new THREE.MeshPhongMaterial({ color: r.col, shininess: 35 });
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 10), mat); body.position.y = 0.4;
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), mat); head.position.set(0, 1.15, 0.35);
-        const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), blackMetal); e1.position.set(-0.22, 1.25, 0.82);
-        const e2 = e1.clone(); e2.position.x = 0.22;
-        w.riderHolder.add(body, head, e1, e2);
-        document.getElementById('info').textContent = r.e + ' Vagona bindi! Çuf çuf!';
+        const w = wagons[riderSlot++ % wagons.length];
+        w.signMat.map = r.tex; w.signMat.opacity = 1; w.signMat.needsUpdate = true;
+        document.getElementById('info').textContent = '🚂 ' + r.name + ' vagona bindi!';
       });
       pbar.appendChild(b);
     });
 
-    // Gerçek Tren Düdüğü + Buhar Parçacıkları
+    // Gerçek Tren Düdüğü + Buhar
     const whistleAudio = new Audio('https://assets.mixkit.co/active_storage/sfx/1630/1630-preview.mp3');
     whistleAudio.preload = 'auto';
     let activeWhistle = null;
 
     const smokePool = [];
-    const smGeo = new THREE.SphereGeometry(0.55, 8, 8);
+    const smGeo = new THREE.SphereGeometry(0.6, 8, 8);
     for (let i = 0; i < 40; i++) {
-      const m = new THREE.Mesh(smGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }));
+      const m = new THREE.Mesh(smGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 }));
       m.visible = false; scene.add(m);
       smokePool.push({ mesh: m, vy: 0, life: 0 });
     }
     let smCur = 0;
     function emitSteam(count) {
-      const p = new THREE.Vector3(0, 4.6, 2.25);
-      loco.localToWorld(p);
+      const p = new THREE.Vector3(0, 4.7, 2.28); loco.localToWorld(p);
       for (let i = 0; i < count; i++) {
         const s = smokePool[smCur++ % smokePool.length];
         s.mesh.visible = true;
-        s.mesh.position.set(p.x + (Math.random() - 0.5) * 0.6, p.y, p.z + (Math.random() - 0.5) * 0.6);
-        s.mesh.scale.setScalar(0.7 + Math.random() * 0.5);
-        s.vy = 2.6 + Math.random() * 1.8;
-        s.life = 1.25;
+        s.mesh.position.set(p.x + (Math.random() - 0.5) * 0.7, p.y, p.z + (Math.random() - 0.5) * 0.7);
+        s.mesh.scale.setScalar(0.75 + Math.random() * 0.55);
+        s.vy = 2.8 + Math.random() * 1.8; s.life = 1.3;
       }
     }
 
@@ -289,10 +417,10 @@
       const cl = whistleAudio.cloneNode(); cl.volume = 0.88; activeWhistle = cl;
       cl.play().catch(() => {});
       setTimeout(() => { if (activeWhistle === cl) try { cl.pause(); } catch (e) {} }, 2200);
-      emitSteam(7);
+      emitSteam(8);
     });
 
-    let speedLevel = 1; // 0: dur, 1: normal, 2: hızlı
+    let speedLevel = 1;
     const goBtn = document.getElementById('btn-go');
     goBtn.addEventListener('click', () => {
       speedLevel = (speedLevel + 1) % 3;
@@ -313,27 +441,45 @@
       renderer.setSize(window.innerWidth, window.innerHeight, false);
     });
 
-    let trainT = 1.35, steamTimer = 0;
+    const infoEl = document.getElementById('info');
+    let lastZone = '';
+    function updateZoneLabel(p) {
+      let z = '🚂 Dev Tren Dünyası';
+      if (Math.hypot(p.x + 115, p.z - 68) < 62) z = '🎡 Lunaparktan Geçiliyor!';
+      else if (Math.abs(p.x) < 32) z = '🌉 Büyük Demir Nehir Köprüsü!';
+      else if (p.z < -70) z = '🏔️ Karlı Dağlar & Taş Tünel!';
+      else if (p.x > 85 && p.z < 40) z = '🏡 Çiftlik Köyü & Yel Değirmenleri!';
+      else if (p.x > 45 && p.z > 65) z = '🏖️ Palmiyeli Deniz Kıyısı!';
+      else if (p.x < -120 && Math.abs(p.z) < 40) z = '🚉 Büyük Merkez İstasyon!';
+      if (z !== lastZone) { lastZone = z; infoEl.textContent = z; }
+    }
+
+    let trainT = 2.1, steamTimer = 0;
     const clock = new THREE.Clock();
     const camPos = new THREE.Vector3(), lookPos = new THREE.Vector3();
 
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, clock.getDelta());
-      const spd = speedLevel === 0 ? 0 : speedLevel === 1 ? 0.24 : 0.46;
+      const spd = speedLevel === 0 ? 0 : speedLevel === 1 ? 0.11 : 0.22;
       trainT = (trainT + spd * dt) % (Math.PI * 2);
 
-      // Lokomotif ve 3 vagonu 3D ray üzerinde konumlandır
+      // Lunapark & Yel Değirmenleri Animasyonu
+      if (ferrisWheel) ferrisWheel.rotation.z += dt * 0.32;
+      if (carouselTop) carouselTop.rotation.y += dt * 0.85;
+      windmills.forEach((w) => { w.rotation.z -= dt * 1.1; });
+
       const lp = getTrackPos(trainT), la = getTrackAngle(trainT);
       loco.position.copy(lp); loco.rotation.y = la;
+      updateZoneLabel(lp);
 
       wagons.forEach((w, idx) => {
-        const wt = trainT - (idx + 1) * 0.165;
+        const wt = trainT - (idx + 1) * 0.058;
         w.group.position.copy(getTrackPos(wt));
         w.group.rotation.y = getTrackAngle(wt);
       });
 
-      wheels.forEach((w) => { w.rotation.x += spd * dt * 18; });
+      wheels.forEach((w) => { w.rotation.x += spd * dt * 42; });
 
       steamTimer -= dt;
       if (steamTimer <= 0) {
@@ -347,21 +493,20 @@
         if (s.life <= 0) { s.mesh.visible = false; return; }
         s.mesh.position.y += s.vy * dt;
         s.mesh.scale.addScalar(dt * 1.4);
-        s.mesh.material.opacity = (s.life / 1.25) * 0.65;
+        s.mesh.material.opacity = (s.life / 1.3) * 0.65;
       });
 
-      // 3D Dinamik Kamera (Takip / Yan Sinematik / Yüksek Kuş Bakışı)
       if (camMode === 0) {
         const a = la + orbitYaw;
-        camPos.set(lp.x - Math.sin(a) * 18, 9.5, lp.z - Math.cos(a) * 18);
-        lookPos.set(lp.x + Math.sin(la) * 4, 2.2, lp.z + Math.cos(la) * 4);
+        camPos.set(lp.x - Math.sin(a) * 19, 9.8, lp.z - Math.cos(a) * 19);
+        lookPos.set(lp.x + Math.sin(la) * 5, 2.4, lp.z + Math.cos(la) * 5);
       } else if (camMode === 1) {
         const a = la + Math.PI * 0.38 + orbitYaw;
-        camPos.set(lp.x + Math.sin(a) * 14, 5.5, lp.z + Math.cos(a) * 14);
-        lookPos.set(lp.x, 2.2, lp.z);
+        camPos.set(lp.x + Math.sin(a) * 15, 6.0, lp.z + Math.cos(a) * 15);
+        lookPos.set(lp.x, 2.4, lp.z);
       } else {
-        camPos.set(Math.sin(orbitYaw) * 68, 46, Math.cos(orbitYaw) * 68);
-        lookPos.set(0, 2, 0);
+        camPos.set(Math.sin(orbitYaw) * 185, 118, Math.cos(orbitYaw) * 185);
+        lookPos.set(0, 4, 0);
       }
       camera.position.lerp(camPos, Math.min(1, dt * 6));
       camera.lookAt(lookPos);
