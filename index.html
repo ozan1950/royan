@@ -1887,59 +1887,78 @@
         });
       }
 
-      // AMEDSPOR Bayrağı & Pankart Dokusu (Yeşil-Kırmızı)
+      // GERÇEK AMEDSPOR ARMALI BAYRAK & ÇİFT TARAFLI OKUNABİLİR PANKART (Ters dönmez!)
       const amedFlags = [];
       const flagCanvas = document.createElement('canvas');
       flagCanvas.width = 512; flagCanvas.height = 256;
       const fCtx = flagCanvas.getContext('2d');
-      // Yeşil & Kırmızı iki ana şerit
-      fCtx.fillStyle = '#008c3a';
-      fCtx.fillRect(0, 0, 512, 128);
-      fCtx.fillStyle = '#d91e26';
-      fCtx.fillRect(0, 128, 512, 128);
-      // Ortada ince beyaz & altın çizgi
-      fCtx.fillStyle = '#ffffff';
-      fCtx.fillRect(0, 121, 512, 14);
-      // Şık arma dairesi
-      fCtx.beginPath();
-      fCtx.arc(256, 128, 54, 0, Math.PI * 2);
-      fCtx.fillStyle = '#ffffff';
-      fCtx.fill();
-      fCtx.lineWidth = 6;
-      fCtx.strokeStyle = '#ffd43b';
-      fCtx.stroke();
-      fCtx.beginPath();
-      fCtx.arc(256, 128, 45, 0, Math.PI, true);
-      fCtx.fillStyle = '#008c3a';
-      fCtx.fill();
-      fCtx.beginPath();
-      fCtx.arc(256, 128, 45, 0, Math.PI, false);
-      fCtx.fillStyle = '#d91e26';
-      fCtx.fill();
-      // Beyaz AMEDSPOR yazısı (Üstte ve altta net okunur)
-      fCtx.font = '900 52px Segoe UI, Arial, sans-serif';
-      fCtx.textAlign = 'center';
-      fCtx.textBaseline = 'middle';
-      fCtx.lineWidth = 8;
-      fCtx.strokeStyle = '#102418';
-      fCtx.strokeText('AMEDSPOR', 256, 54);
-      fCtx.fillStyle = '#ffffff';
-      fCtx.fillText('AMEDSPOR', 256, 54);
-      fCtx.strokeStyle = '#3b0b0e';
-      fCtx.strokeText('AMEDSPOR', 256, 204);
-      fCtx.fillStyle = '#ffffff';
-      fCtx.fillText('AMEDSPOR', 256, 204);
-      // Arma ortasında altın yıldız
-      fCtx.fillStyle = '#ffd43b';
-      fCtx.font = '900 42px Segoe UI, Arial, sans-serif';
-      fCtx.fillText('★', 256, 130);
+
+      function paintAmedFlagBase(logoImg) {
+        fCtx.fillStyle = '#008c3a';
+        fCtx.fillRect(0, 0, 512, 128);
+        fCtx.fillStyle = '#d91e26';
+        fCtx.fillRect(0, 128, 512, 128);
+        fCtx.fillStyle = '#ffffff';
+        fCtx.fillRect(0, 122, 512, 12);
+
+        if (logoImg) {
+          // Gerçek Amedspor arması ortada büyük ve net!
+          const logoSize = 186;
+          fCtx.drawImage(logoImg, 256 - logoSize * 0.5, 128 - logoSize * 0.5, logoSize, logoSize);
+          // Sağ ve sol yanlarda net AMEDSPOR yazısı
+          fCtx.font = '900 34px Segoe UI, Arial, sans-serif';
+          fCtx.textAlign = 'center';
+          fCtx.textBaseline = 'middle';
+          fCtx.lineWidth = 6;
+          fCtx.strokeStyle = '#102418';
+          fCtx.strokeText('AMED', 82, 68);
+          fCtx.fillStyle = '#ffffff';
+          fCtx.fillText('AMED', 82, 68);
+          fCtx.strokeText('SPOR', 430, 68);
+          fCtx.fillText('SPOR', 430, 68);
+          fCtx.strokeStyle = '#3b0b0e';
+          fCtx.strokeText('1990', 82, 192);
+          fCtx.fillText('1990', 82, 192);
+          fCtx.strokeText('1990', 430, 192);
+          fCtx.fillText('1990', 430, 192);
+        } else {
+          fCtx.font = '900 54px Segoe UI, Arial, sans-serif';
+          fCtx.textAlign = 'center'; fCtx.textBaseline = 'middle';
+          fCtx.fillStyle = '#ffffff';
+          fCtx.fillText('AMEDSPOR', 256, 128);
+        }
+      }
+      paintAmedFlagBase(null);
 
       const amedTex = new THREE.CanvasTexture(flagCanvas);
       amedTex.encoding = THREE.sRGBEncoding;
-      const amedMat = new THREE.MeshLambertMaterial({ map: amedTex, side: THREE.DoubleSide });
+      const logoImg = new Image();
+      logoImg.onload = () => { paintAmedFlagBase(logoImg); amedTex.needsUpdate = true; };
+      logoImg.src = './amedspor-logo.png';
+
+      // FrontSide çift yüzlü bayrak/pankart üretici -> İki taraftan da DÜZ okunur (asla ters/ayna olmaz!)
+      const amedFrontMat = new THREE.MeshLambertMaterial({ map: amedTex, side: THREE.FrontSide });
       const poleMat = new THREE.MeshLambertMaterial({ color: 0xe9ecef });
 
-      // 2 Görkemli Kırmızı Asma Köprü Kulesi + Dalgalanan AMEDSPOR Bayrakları ve Pankartları!
+      function makeDoubleReadableFlag(w, h, segs, pivotLeft) {
+        const grp = new THREE.Group();
+        const fGeo = new THREE.PlaneGeometry(w, h, segs, 1);
+        const bGeo = new THREE.PlaneGeometry(w, h, segs, 1);
+        if (pivotLeft) {
+          fGeo.translate(w * 0.5, 0, 0.04);
+          bGeo.rotateY(Math.PI);
+          bGeo.translate(w * 0.5, 0, -0.04);
+        } else {
+          fGeo.translate(0, 0, 0.05);
+          bGeo.rotateY(Math.PI);
+          bGeo.translate(0, 0, -0.05);
+        }
+        grp.add(new THREE.Mesh(fGeo, amedFrontMat));
+        grp.add(new THREE.Mesh(bGeo, amedFrontMat));
+        return { grp, fGeo, bGeo };
+      }
+
+      // 2 Görkemli Kırmızı Asma Köprü Kulesi + Karşılıklı Yönlü Bayraklar + Çift Taraftan Okunan Pankartlar!
       [0.3, 0.7].forEach((tf, tIdx) => {
         const tx = vb.xStart + tf * len;
         const ty = vb.baseH + Math.sin(tf * Math.PI) * vb.arch;
@@ -1948,29 +1967,27 @@
           tower.position.set(tx, ty + 4.5, vb.z + side * (vb.halfWidth + 0.4));
           g.add(tower);
 
-          // Kule tepesinde gümüş bayrak direği + dalgalanan Amedspor bayrağı
           const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 6.2, 8), poleMat);
           pole.position.set(tx, ty + 16.4, vb.z + side * (vb.halfWidth + 0.4));
           g.add(pole);
 
-          const fGeo = new THREE.PlaneGeometry(5.8, 3.0, 6, 1);
-          fGeo.translate(2.9, 0, 0); // Direkten dışa doğru uzansın
-          const flag = new THREE.Mesh(fGeo, amedMat);
-          flag.position.set(tx, ty + 17.8, vb.z + side * (vb.halfWidth + 0.4));
-          g.add(flag);
-          amedFlags.push({ geo: fGeo, phase: tIdx * 1.7 + sIdx * 2.1 });
+          // İki kulenin bayrakları dışa doğru (zıt yönlerde) açılsın + iki yüzden düz okunsun!
+          const fl = makeDoubleReadableFlag(5.8, 3.0, 6, true);
+          fl.grp.position.set(tx, ty + 17.8, vb.z + side * (vb.halfWidth + 0.4));
+          fl.grp.rotation.y = tIdx === 0 ? Math.PI : 0; // Sol kule sola, sağ kule sağa dalgalanır!
+          g.add(fl.grp);
+          amedFlags.push({ geos: [fl.fGeo, fl.bGeo], phase: tIdx * 1.7 + sIdx * 2.1, isBanner: false });
         });
         const crossbar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, vb.halfWidth * 2 + 1.6), bridgeRedMat);
         crossbar.position.set(tx, ty + 12.2, vb.z);
         g.add(crossbar);
 
-        // Köprü kemerinin tam altında asılı büyük AMEDSPOR pankartı (altından geçerken net görünür!)
-        const bannerGeo = new THREE.PlaneGeometry(vb.halfWidth * 1.82, 3.2, 6, 1);
-        const banner = new THREE.Mesh(bannerGeo, amedMat);
-        banner.rotation.y = Math.PI / 2;
-        banner.position.set(tx, ty + 10.0, vb.z);
-        g.add(banner);
-        amedFlags.push({ geo: bannerGeo, phase: tIdx * 2.4 + 0.8, isBanner: true });
+        // Köprü kemerinin tam altında girişten ve çıkıştan DÜZ okunan çift yüzlü AMEDSPOR pankartı!
+        const bn = makeDoubleReadableFlag(vb.halfWidth * 1.82, 3.2, 6, false);
+        bn.grp.rotation.y = Math.PI / 2;
+        bn.grp.position.set(tx, ty + 10.0, vb.z);
+        g.add(bn.grp);
+        amedFlags.push({ geos: [bn.fGeo, bn.bGeo], phase: tIdx * 2.4 + 0.8, isBanner: true });
       });
 
       window._amedFlags = amedFlags;
@@ -2069,14 +2086,58 @@
     rdCtx.fillStyle = '#ffd43b'; rdCtx.fillRect(60, 14, 8, 58);
     const roadTex = new THREE.CanvasTexture(roadTexCanvas);
     roadTex.wrapS = THREE.RepeatWrapping; roadTex.wrapT = THREE.RepeatWrapping;
-    const roadMat = new THREE.MeshLambertMaterial({ map: roadTex });
+    const roadMat = new THREE.MeshLambertMaterial({
+      map: roadTex,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    });
+    const junctionMat = new THREE.MeshLambertMaterial({
+      color: 0x4f5866,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3
+    });
 
-    function buildRoadRibbon(pts, roadWidth, closed) {
+    function buildRoadRibbon(pts, roadWidth, closed, customYs) {
       const positions = [], uvs = [], indices = [];
       const count = closed ? pts.length : pts.length - 1;
+      const rawYs = [];
+
       for (let i = 0; i <= count; i++) {
         const p = pts[i % pts.length];
         roadSamples.push({ x: p.x, z: p.z });
+        if (customYs && customYs[i % pts.length] !== undefined) {
+          rawYs.push(customYs[i % pts.length]);
+        } else {
+          const next = pts[(i + 1) % pts.length];
+          const prev = pts[(i - 1 + pts.length) % pts.length];
+          const dir = closed || i < count
+            ? new THREE.Vector3().subVectors(next, p).normalize()
+            : new THREE.Vector3().subVectors(p, prev).normalize();
+          const side = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
+          const left = p.clone().addScaledVector(side, -roadWidth * 0.5);
+          const right = p.clone().addScaledVector(side, roadWidth * 0.5);
+          const midY = Math.max(getMeshTerrainHeight(p.x, p.z), getBridgeHeight(p.x, p.z), 0.72);
+          const lY = Math.max(getMeshTerrainHeight(left.x, left.z), getBridgeHeight(left.x, left.z), 0.72);
+          const rY = Math.max(getMeshTerrainHeight(right.x, right.z), getBridgeHeight(right.x, right.z), 0.72);
+          rawYs.push(Math.max(midY, lY, rY) + 0.20);
+        }
+      }
+
+      // Pürüzsüz yükseklik yumuşatması (ani basamak veya kırık geçiş olmaz!)
+      const smoothYs = rawYs.slice();
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i <= count; i++) {
+          if (!closed && (i === 0 || i === count)) continue;
+          const prevI = (i - 1 + (count + 1)) % (count + 1);
+          const nextI = (i + 1) % (count + 1);
+          smoothYs[i] = Math.max(rawYs[i], (smoothYs[prevI] + smoothYs[i] * 2 + smoothYs[nextI]) * 0.25);
+        }
+      }
+
+      for (let i = 0; i <= count; i++) {
+        const p = pts[i % pts.length];
         const next = pts[(i + 1) % pts.length];
         const prev = pts[(i - 1 + pts.length) % pts.length];
         const dir = closed || i < count
@@ -2086,12 +2147,8 @@
 
         const left = p.clone().addScaledVector(side, -roadWidth * 0.5);
         const right = p.clone().addScaledVector(side, roadWidth * 0.5);
-        const midY = Math.max(getMeshTerrainHeight(p.x, p.z), getBridgeHeight(p.x, p.z), 0.72);
-        const lY = Math.max(getMeshTerrainHeight(left.x, left.z), getBridgeHeight(left.x, left.z), 0.72);
-        const rY = Math.max(getMeshTerrainHeight(right.x, right.z), getBridgeHeight(right.x, right.z), 0.72);
-        const topY = Math.max(midY, lY, rY) + 0.20;
-        left.y = topY;
-        right.y = topY;
+        left.y = smoothYs[i];
+        right.y = smoothYs[i];
 
         positions.push(left.x, left.y, left.z, right.x, right.y, right.z);
         uvs.push(0, i * 0.7, 1, i * 0.7);
@@ -2106,8 +2163,20 @@
       geo.setIndex(indices);
       geo.computeVertexNormals();
       const rm = new THREE.Mesh(geo, roadMat);
-      rm.receiveShadow = true;
+      if (!isMobile) rm.receiveShadow = true;
       scene.add(rm);
+    }
+
+    // Düzgün Kavşak / Meydan Dairesi (Yol birleşimlerinde üst üste binme ve çirkin kesik olmaz!)
+    function addRoundabout(cx, cz, radius) {
+      const y = Math.max(getMeshTerrainHeight(cx, cz), 0.75) + 0.25;
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius + 0.4, 0.22, 24), junctionMat);
+      disc.position.set(cx, y - 0.10, cz);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(radius - 0.7, radius - 0.2, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(cx, y + 0.02, cz);
+      const centerDot = new THREE.Mesh(new THREE.CircleGeometry(2.1, 18), new THREE.MeshBasicMaterial({ color: 0x43c43b }));
+      centerDot.rotation.x = -Math.PI / 2; centerDot.position.set(cx, y + 0.03, cz);
+      scene.add(disc, ring, centerDot);
     }
 
     // 1) Ana Ada Büyük Çevre Yolu
@@ -2120,23 +2189,40 @@
     }
     buildRoadRibbon(mainLoopPts, 9.4, true);
 
-    // 2) Ana Ada -> Büyük Köy Köprüsü Bağlantı Yolu
-    const connectorPts = [];
-    for (let i = 0; i <= 14; i++) {
-      const x = 12 + (i / 14) * 54; // x: 12 -> 66
-      const z = 12;
-      connectorPts.push(new THREE.Vector3(x, getDriveHeight(x, z), z));
-    }
-    buildRoadRibbon(connectorPts, 9.2, false);
+    // Ana Yol <-> Köprü Kavşağı (Pürüzsüz Yuvarlak Kavşak!)
+    addRoundabout(16.2, 12, 8.6);
 
-    // 3) Çiftlik Köyü İçi Yolu (Köprüden köy meydanına)
-    const villageRoadPts = [];
-    for (let i = 0; i <= 18; i++) {
-      const x = 154 + (i / 18) * 74; // x: 154 -> 228
-      const z = 12 + Math.sin((i / 18) * Math.PI) * 6;
-      villageRoadPts.push(new THREE.Vector3(x, getDriveHeight(x, z), z));
+    // 2) Ana Ada -> Büyük Köy Köprüsü Bağlantı Yolu (Köprü girişine tam hizalı!)
+    const connectorPts = [];
+    const connectorYs = [];
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16;
+      const x = 18.0 + t * (VILLAGE_BRIDGE.xStart - 17.6); // Kavşaktan tam köprü girişine (64.4)
+      const z = VILLAGE_BRIDGE.z;
+      const baseY = Math.max(getMeshTerrainHeight(x, z), 0.72) + 0.21;
+      // Son %35'te köprü yüksekliğine (2.3) pürüzsüz rampa!
+      const bridgeBlend = t > 0.65 ? (t - 0.65) / 0.35 : 0;
+      const y = baseY * (1 - bridgeBlend) + (VILLAGE_BRIDGE.baseH + 0.02) * bridgeBlend;
+      connectorPts.push(new THREE.Vector3(x, y, z));
+      connectorYs.push(y);
     }
-    buildRoadRibbon(villageRoadPts, 8.6, false);
+    buildRoadRibbon(connectorPts, 9.2, false, connectorYs);
+
+    // 3) Çiftlik Köyü İçi Yolu (Köprü çıkışından tam hizalı -> Köy Meydanı Kavşağına!)
+    const villageRoadPts = [];
+    const villageRoadYs = [];
+    for (let i = 0; i <= 18; i++) {
+      const t = i / 18;
+      const x = (VILLAGE_BRIDGE.xEnd - 0.4) + t * 72.0; // Köprü çıkışından (155.6) -> Köy meydanına (227.6)
+      const z = VILLAGE_BRIDGE.z + Math.sin(t * Math.PI) * 5;
+      const baseY = Math.max(getMeshTerrainHeight(x, z), 0.72) + 0.21;
+      const bridgeBlend = t < 0.28 ? 1 - (t / 0.28) : 0;
+      const y = baseY * (1 - bridgeBlend) + (VILLAGE_BRIDGE.baseH + 0.02) * bridgeBlend;
+      villageRoadPts.push(new THREE.Vector3(x, y, z));
+      villageRoadYs.push(y);
+    }
+    buildRoadRibbon(villageRoadPts, 8.8, false, villageRoadYs);
+    addRoundabout(228, 12, 8.8);
 
     // =========================================================================
     // 7. ÇİFTLİK KÖYÜ (AHIR, SİLO, ÇİTLER, EVLER VE DOKUNUNCA SES ÇIKARAN HAYVANLAR!)
@@ -2648,8 +2734,8 @@
     buildWindmill(-132, -46);
     buildWindmill(262, -32);
 
-    // Yelkenliler, Martılar, Yunuslar, Güneş, Yıldızlar, Bulutlar
-    function buildSailboat(cx, cz, radius, angle, speed, sailColor) {
+    // Yelkenliler (İki adanın da tamamen DIŞINDA derin açık deniz elips yörüngesinde -> Asla karadan geçmez!)
+    function buildSailboat(cx, cz, rx, rz, angle, speed, sailColor) {
       const g = new THREE.Group();
       const hull = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.0, 6.2), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }));
       hull.position.y = 0.4; g.add(hull);
@@ -2660,13 +2746,13 @@
       const sail = new THREE.Mesh(new THREE.ConeGeometry(2.1, 4.6, 3), new THREE.MeshLambertMaterial({ color: sailColor, flatShading: true }));
       sail.position.set(0, 3.5, 0.5); sail.scale.set(0.18, 1, 1); g.add(sail);
       scene.add(g);
-      boats.push({ mesh: g, cx, cz, radius, angle, speed, phase: Math.random() * 6 });
+      boats.push({ mesh: g, cx, cz, rx, rz, angle, speed, phase: Math.random() * 6 });
     }
-    buildSailboat(-80, 0, 232, 0.9, 0.045, 0xff595e);
-    buildSailboat(-80, 0, 246, 2.2, -0.04, 0xffca3a);
-    buildSailboat(-80, 0, 238, 3.8, 0.042, 0x8ac926);
-    buildSailboat(225, 12, 134, 0.6, 0.055, 0x9b5de5);
-    buildSailboat(225, 12, 142, 4.4, -0.05, 0x00bbf9);
+    buildSailboat(40, 6, 345, 245, 0.5,  0.032, 0xff595e);
+    buildSailboat(40, 6, 365, 260, 1.8, -0.028, 0xffca3a);
+    buildSailboat(40, 6, 355, 250, 3.1,  0.030, 0x8ac926);
+    buildSailboat(40, 6, 375, 268, 4.4, -0.026, 0x9b5de5);
+    buildSailboat(40, 6, 350, 248, 5.5,  0.034, 0x00bbf9);
 
     const birdMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
     for (let i = 0; i < 12; i++) {
@@ -3703,24 +3789,27 @@
       for (let i = 0; i < windmillBlades.length; i++) windmillBlades[i].rotation.z -= dt * 1.25;
       if (lighthouseBeam) lighthouseBeam.rotation.y += dt * 0.75;
 
-      // Köprüdeki AMEDSPOR bayraklarının rüzgarda dalgalanması!
+      // Köprüdeki çift yüzlü AMEDSPOR bayraklarının rüzgarda dalgalanması!
       if (window._amedFlags) {
         const flags = window._amedFlags;
         for (let fi = 0; fi < flags.length; fi++) {
           const f = flags[fi];
-          const pa = f.geo.attributes.position;
-          for (let vi = 0; vi < pa.count; vi++) {
-            const vx = pa.getX(vi);
-            const vy = pa.getY(vi);
-            if (f.isBanner) {
-              const droop = Math.max(0, (1.6 - vy) / 3.2);
-              pa.setZ(vi, Math.sin(elapsed * 3.8 + vx * 0.45 + f.phase) * 0.36 * droop);
-            } else {
-              const wave = Math.sin(elapsed * 5.2 - vx * 0.9 + f.phase) * 0.38 * (vx / 5.8);
-              pa.setZ(vi, wave);
+          for (let gi = 0; gi < f.geos.length; gi++) {
+            const pa = f.geos[gi].attributes.position;
+            const zSign = gi === 0 ? 0.045 : -0.045;
+            for (let vi = 0; vi < pa.count; vi++) {
+              const vx = pa.getX(vi);
+              const vy = pa.getY(vi);
+              if (f.isBanner) {
+                const droop = Math.max(0, (1.6 - vy) / 3.2);
+                pa.setZ(vi, zSign + Math.sin(elapsed * 3.8 + vx * 0.45 + f.phase) * 0.34 * droop);
+              } else {
+                const wave = Math.sin(elapsed * 5.2 - vx * 0.9 + f.phase) * 0.36 * (vx / 5.8);
+                pa.setZ(vi, zSign + wave);
+              }
             }
+            pa.needsUpdate = true;
           }
-          pa.needsUpdate = true;
         }
       }
 
@@ -3746,8 +3835,12 @@
       for (let i = 0; i < boats.length; i++) {
         const b = boats[i];
         b.angle += b.speed * dt;
-        b.mesh.position.set(b.cx + Math.cos(b.angle) * b.radius, WATER_Y + Math.sin(elapsed * 2.2 + b.phase) * 0.22, b.cz + Math.sin(b.angle) * b.radius);
-        b.mesh.rotation.y = -b.angle + (b.speed > 0 ? 0 : Math.PI);
+        const bx = b.cx + Math.cos(b.angle) * b.rx;
+        const bz = b.cz + Math.sin(b.angle) * b.rz;
+        const tx = -Math.sin(b.angle) * b.rx * (b.speed >= 0 ? 1 : -1);
+        const tz =  Math.cos(b.angle) * b.rz * (b.speed >= 0 ? 1 : -1);
+        b.mesh.position.set(bx, WATER_Y + Math.sin(elapsed * 2.2 + b.phase) * 0.22, bz);
+        b.mesh.rotation.y = Math.atan2(tx, tz);
         b.mesh.rotation.z = Math.sin(elapsed * 1.7 + b.phase) * 0.07;
       }
 

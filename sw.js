@@ -1,9 +1,10 @@
-const CACHE_NAME = 'royan-araba-v6';
+const CACHE_NAME = 'royan-araba-v7';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
+  './amedspor-logo.png',
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
 ];
 
