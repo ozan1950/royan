@@ -4,363 +4,370 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#1e88e5" />
-  <title>Tren & İstasyon - Royan</title>
+  <title>3D Buharlı Tren & İstasyon - Royan</title>
   <link rel="icon" type="image/svg+xml" href="../icon.svg" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #4fc3f7; font-family: 'Segoe UI', system-ui, sans-serif; touch-action: none; }
-    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-    .hud {
+    #c { display: block; width: 100%; height: 100%; touch-action: none; }
+    .top-bar {
       position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-      display: flex; justify-content: space-between; align-items: center;
-      padding: max(10px, env(safe-area-inset-top, 10px)) 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: max(10px, env(safe-area-inset-top, 10px)) 12px;
       pointer-events: none;
     }
     .btn {
-      pointer-events: auto; width: 54px; height: 54px; border-radius: 50%; border: 4px solid #fff;
-      font-size: 26px; display: flex; align-items: center; justify-content: center;
-      text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px rgba(0,40,90,0.25);
-      transition: transform 0.12s ease;
+      pointer-events: auto; width: 52px; height: 52px; border-radius: 50%; border: 4px solid #fff;
+      font-size: 24px; display: flex; align-items: center; justify-content: center;
+      text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px rgba(0,40,90,0.28);
+      transition: transform 0.12s ease; flex: 0 0 auto;
     }
     .btn:active { transform: scale(0.88); }
     .home-btn { background: linear-gradient(180deg, #ff922b, #f76707); }
+    .cam-btn { background: linear-gradient(180deg, #63e6be, #20c997); }
     .info-pill {
-      background: rgba(255,255,255,0.92); border: 4px solid #ffd43b; border-radius: 999px;
-      padding: 6px 18px; font-size: clamp(14px, 3.6vw, 20px); font-weight: 900; color: #1d4ed8;
-      box-shadow: 0 6px 16px rgba(0,40,90,0.2);
+      background: rgba(255,255,255,0.93); border: 4px solid #ffd43b; border-radius: 999px;
+      padding: 6px 16px; font-size: clamp(13px, 3.4vw, 19px); font-weight: 900; color: #1d4ed8;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.2); white-space: nowrap;
     }
-    .bottom-bar {
-      position: fixed; bottom: max(14px, env(safe-area-inset-bottom, 14px)); left: 0; right: 0; z-index: 20;
-      display: flex; justify-content: center; gap: 14px; padding: 0 14px; pointer-events: none;
+    .bottom-hud {
+      position: fixed; bottom: max(12px, env(safe-area-inset-bottom, 12px)); left: 0; right: 0; z-index: 20;
+      display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none;
     }
+    .passenger-bar {
+      pointer-events: auto; display: flex; gap: 8px; padding: 6px 12px;
+      background: rgba(255,255,255,0.88); border: 3px solid #fff; border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    .p-btn {
+      width: 48px; height: 48px; border-radius: 50%; border: 3px solid #fff;
+      font-size: 25px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; background: linear-gradient(180deg, #74c0fc, #228be6);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.18); transition: transform 0.12s ease;
+    }
+    .p-btn:active { transform: scale(0.86); }
+    .controls { display: flex; gap: 12px; pointer-events: none; }
     .action-btn {
       pointer-events: auto; border: 5px solid #fff; border-radius: 999px;
-      padding: 12px 24px; font-size: clamp(18px, 4.5vw, 24px); font-weight: 900; color: #fff;
+      padding: 11px 22px; font-size: clamp(17px, 4.2vw, 22px); font-weight: 900; color: #fff;
       cursor: pointer; display: flex; align-items: center; gap: 8px;
-      box-shadow: 0 8px 0 rgba(0,0,0,0.25), 0 12px 24px rgba(0,0,0,0.28);
+      box-shadow: 0 8px 0 rgba(0,0,0,0.24), 0 12px 24px rgba(0,0,0,0.26);
       transition: transform 0.1s ease;
     }
     .action-btn:active { transform: translateY(5px) scale(0.95); }
     .btn-go { background: linear-gradient(180deg, #51cf66, #2b8a3e); }
-    .btn-go.running { background: linear-gradient(180deg, #ff6b6b, #e03131); }
+    .btn-go.fast { background: linear-gradient(180deg, #ff6b6b, #e03131); }
     .btn-whistle { background: linear-gradient(180deg, #ffd43b, #f08c00); color: #1f2937; }
   </style>
 </head>
 <body>
   <canvas id="c"></canvas>
-  <div class="hud">
+  <div class="top-bar">
     <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
-    <div class="info-pill" id="info">🚂 Hayvanlara dokun, trene binsinler!</div>
-    <div style="width:54px"></div>
+    <div class="info-pill" id="info">🚂 3D Tren Macerası!</div>
+    <button class="btn cam-btn" id="btn-cam" aria-label="Kamera">🎥</button>
   </div>
-  <div class="bottom-bar">
-    <button class="action-btn btn-whistle" id="btn-whistle" type="button">📯 DÜDÜK</button>
-    <button class="action-btn btn-go" id="btn-go" type="button">🚂 GİT!</button>
+  <div class="bottom-hud">
+    <div class="passenger-bar" id="pbar"></div>
+    <div class="controls">
+      <button class="action-btn btn-whistle" id="btn-whistle" type="button">📯 DÜDÜK</button>
+      <button class="action-btn btn-go" id="btn-go" type="button">🚂 HIZLAN</button>
+    </div>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
   (function () {
     'use strict';
+    if (typeof THREE === 'undefined') return;
+
     const canvas = document.getElementById('c');
-    const ctx = canvas.getContext('2d', { alpha: false });
-    let W = 0, H = 0, DPR = 1;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.outputEncoding = THREE.sRGBEncoding;
 
-    function resize() {
-      DPR = Math.min(window.devicePixelRatio || 1, 2.5);
-      W = window.innerWidth; H = window.innerHeight;
-      canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
-      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x52c7fa);
+    scene.fog = new THREE.Fog(0x88dcff, 120, 320);
+
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.4, 420);
+    scene.add(new THREE.HemisphereLight(0xe5f7ff, 0x2f7d32, 0.72));
+    const sun = new THREE.DirectionalLight(0xfff6dc, 1.2);
+    sun.position.set(80, 110, 60);
+    scene.add(sun);
+
+    // Zemin + Nehir + Dağlar
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(220, 48), new THREE.MeshPhongMaterial({ color: 0x47bf3c, shininess: 8 }));
+    ground.rotation.x = -Math.PI / 2; scene.add(ground);
+
+    const river = new THREE.Mesh(new THREE.PlaneGeometry(24, 240), new THREE.MeshPhongMaterial({ color: 0x0099f0, specular: 0xffffff, shininess: 110 }));
+    river.rotation.x = -Math.PI / 2; river.position.set(0, 0.06, 0); scene.add(river);
+
+    // Karlı Dağlar & Çam Ormanı
+    const rockM = new THREE.MeshPhongMaterial({ color: 0x7a7670, shininess: 12 });
+    const snowM = new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 20 });
+    [[-65, -55, 28, 38], [62, -60, 30, 42], [0, -78, 32, 34], [-72, 48, 22, 26], [70, 52, 24, 28]].forEach(([mx, mz, mr, mh]) => {
+      const m = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 10), rockM);
+      m.position.set(mx, mh * 0.5 - 0.5, mz);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(mr * 0.42, mh * 0.42, 10), snowM);
+      cap.position.set(mx, mh * 0.78 - 0.5, mz);
+      scene.add(m, cap);
+    });
+
+    const trunkM = new THREE.MeshLambertMaterial({ color: 0x7c4a1e });
+    const pineM = new THREE.MeshPhongMaterial({ color: 0x248232, shininess: 14 });
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      const r = (i % 2 === 0) ? (60 + (i % 5) * 6) : (16 + (i % 3) * 5);
+      const tx = Math.cos(a) * r * 1.15, tz = Math.sin(a) * r * 0.82;
+      if (Math.abs(tx) < 15) continue;
+      const tg = new THREE.Group();
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 2.2, 6), trunkM); tr.position.y = 1.1;
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.1, 4.4, 7), pineM); c1.position.y = 3.8;
+      tg.add(tr, c1); tg.position.set(tx, 0, tz); scene.add(tg);
     }
-    resize();
-    window.addEventListener('resize', resize);
 
-    // Gerçek Tren Düdüğü + Hayvan Sesleri
+    // 3D Oval Demiryolu (Raylar + Ahşap Traversler + Taş Tünel + İstasyon + Nehir Köprüsü)
+    const RX = 48, RZ = 32;
+    function getTrackPos(t) {
+      return new THREE.Vector3(Math.cos(t) * RX, 0.25, Math.sin(t) * RZ);
+    }
+    function getTrackAngle(t) {
+      const dx = -Math.sin(t) * RX, dz = Math.cos(t) * RZ;
+      return Math.atan2(dx, dz);
+    }
+
+    const tieM = new THREE.MeshLambertMaterial({ color: 0x6b4226 });
+    const railM = new THREE.MeshPhongMaterial({ color: 0xdbe2ea, shininess: 120 });
+    const tieCount = 130;
+    for (let i = 0; i < tieCount; i++) {
+      const t = (i / tieCount) * Math.PI * 2;
+      const p = getTrackPos(t), ang = getTrackAngle(t);
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 0.55), tieM);
+      tie.position.set(p.x, 0.14, p.z); tie.rotation.y = ang;
+      scene.add(tie);
+    }
+    // Çift Çelik Ray
+    [-1.15, 1.15].forEach((offset) => {
+      const pts = [];
+      for (let i = 0; i <= 120; i++) {
+        const t = (i / 120) * Math.PI * 2;
+        const p = getTrackPos(t), ang = getTrackAngle(t);
+        pts.push(new THREE.Vector3(p.x + Math.cos(ang) * offset, 0.34, p.z - Math.sin(ang) * offset));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts, true);
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.12, 6, true), railM));
+    });
+
+    // Nehir Üzeri 2 Ahşap Demiryolu Köprüsü (z = +32 ve z = -32)
+    [RZ, -RZ].forEach((bz) => {
+      const br = new THREE.Mesh(new THREE.BoxGeometry(28, 0.5, 4.6), tieM);
+      br.position.set(0, 0.05, bz); scene.add(br);
+    });
+
+    // Şirin Kırmızı Çatılı Tren İstasyonu (Güneyde)
+    const st = new THREE.Group();
+    const stWall = new THREE.Mesh(new THREE.BoxGeometry(11, 4.2, 5.5), new THREE.MeshPhongMaterial({ color: 0xfff8eb })); stWall.position.y = 2.1;
+    const stRoof = new THREE.Mesh(new THREE.ConeGeometry(8.5, 3.0, 4), new THREE.MeshPhongMaterial({ color: 0xe03131 })); stRoof.position.y = 5.6; stRoof.rotation.y = Math.PI / 4; stRoof.scale.set(1.05, 1, 0.65);
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(15, 0.5, 3.2), new THREE.MeshLambertMaterial({ color: 0xadb5bd })); plat.position.set(0, 0.25, -4.0);
+    st.add(stWall, stRoof, plat);
+    st.position.set(0, 0, RZ + 8.5); scene.add(st);
+
+    // Taş Dağ Tüneli (Kuzeyde)
+    const tunnel = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.2, 4.6, 14, 14, 1, true, 0, Math.PI),
+      new THREE.MeshPhongMaterial({ color: 0x6c757d, side: THREE.DoubleSide })
+    );
+    tunnel.rotation.z = Math.PI / 2; tunnel.rotation.y = Math.PI / 2;
+    tunnel.position.set(-28, 0.2, -RZ + 3.5);
+    tunnel.rotation.y = 0.45;
+    scene.add(tunnel);
+
+    // ULTRA DETAYLI 3D BUHARLI LOKOMOTİF + 3 VAGON
+    const redPaint = new THREE.MeshPhongMaterial({ color: 0xe6242a, shininess: 110, specular: 0x888888 });
+    const blackMetal = new THREE.MeshPhongMaterial({ color: 0x1e222a, shininess: 90 });
+    const brassMat = new THREE.MeshPhongMaterial({ color: 0xffd43b, shininess: 140 });
+    const glassM = new THREE.MeshPhongMaterial({ color: 0x90e0ef, shininess: 140 });
+
+    const loco = new THREE.Group();
+    const wheels = [];
+    const addTrainWheel = (parent, x, y, z, r) => {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.28, 14), redPaint);
+      w.rotation.z = Math.PI / 2; w.position.set(x, y, z);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.45, r * 0.45, 0.32, 8), brassMat);
+      rim.rotation.z = Math.PI / 2; rim.position.set(x, y, z);
+      parent.add(w, rim); wheels.push(w);
+    };
+
+    const baseFrame = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.65, 6.8), blackMetal); baseFrame.position.y = 0.95; loco.add(baseFrame);
+    const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 4.2, 16), redPaint); boiler.rotation.x = Math.PI / 2; boiler.position.set(0, 2.05, 1.0); loco.add(boiler);
+    const frontCap = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.35, 16), blackMetal); frontCap.rotation.x = Math.PI / 2; frontCap.position.set(0, 2.05, 3.15); loco.add(frontCap);
+    const headlamp = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfff8b5 })); headlamp.position.set(0, 2.55, 3.35); loco.add(headlamp);
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.32, 1.65, 12), blackMetal); stack.position.set(0, 3.55, 2.25); loco.add(stack);
+    const stackRim = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.45, 0.28, 12), brassMat); stackRim.position.set(0, 4.4, 2.25); loco.add(stackRim);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.58, 12, 10), brassMat); dome.position.set(0, 3.18, 0.55); loco.add(dome);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.75, 2.65, 2.45), redPaint); cab.position.set(0, 2.55, -2.0); loco.add(cab);
+    const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.28, 2.85), brassMat); cabRoof.position.set(0, 3.98, -2.0); loco.add(cabRoof);
+    const cabWin = new THREE.Mesh(new THREE.BoxGeometry(2.82, 0.95, 1.4), glassM); cabWin.position.set(0, 2.95, -2.0); loco.add(cabWin);
+    const cow = new THREE.Mesh(new THREE.ConeGeometry(1.35, 1.4, 4), blackMetal); cow.rotation.x = Math.PI / 2; cow.rotation.y = Math.PI / 4; cow.position.set(0, 0.72, 3.95); loco.add(cow);
+    [-1.42, 1.42].forEach((wx) => { addTrainWheel(loco, wx, 0.72, 2.0, 0.68); addTrainWheel(loco, wx, 0.78, 0.2, 0.76); addTrainWheel(loco, wx, 0.78, -1.8, 0.76); });
+    scene.add(loco);
+
+    // 3 Renkli Vagon (Yolcu Hayvanlar İçine Biner!)
+    const carColors = [0x228be6, 0x40c057, 0x9c36b5];
+    const wagons = carColors.map((hex) => {
+      const wg = new THREE.Group();
+      const wm = new THREE.MeshPhongMaterial({ color: hex, shininess: 85 });
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.5, 5.2), blackMetal); floor.position.y = 0.85; wg.add(floor);
+      const walls = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.25, 4.9), wm); walls.position.y = 1.65; wg.add(walls);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.2, 5.05), brassMat); trim.position.y = 2.28; wg.add(trim);
+      [-1.36, 1.36].forEach((wx) => { addTrainWheel(wg, wx, 0.62, 1.6, 0.58); addTrainWheel(wg, wx, 0.62, -1.6, 0.58); });
+      const riderHolder = new THREE.Group(); riderHolder.position.set(0, 2.35, 0); wg.add(riderHolder);
+      scene.add(wg);
+      return { group: wg, riderHolder, hasRider: false };
+    });
+
+    // Yolcu Hayvanlar (Dokununca gerçek sesini çıkarıp vagona biner!)
+    const RIDERS = [
+      { e: '🐄', col: 0xf8f9fa, url: 'https://assets.mixkit.co/active_storage/sfx/1751/1751-preview.mp3' },
+      { e: '🐎', col: 0x9c5221, url: 'https://assets.mixkit.co/active_storage/sfx/85/85-preview.mp3' },
+      { e: '🐑', col: 0xffffff, url: 'https://assets.mixkit.co/active_storage/sfx/1741/1741-preview.mp3' },
+      { e: '🦁', col: 0xf2b749, url: 'https://assets.mixkit.co/active_storage/sfx/6/6-preview.mp3' },
+      { e: '🐘', col: 0x8d99ae, url: 'https://assets.mixkit.co/active_storage/sfx/224/224-preview.mp3' }
+    ];
+    let riderSlot = 0;
+    const pbar = document.getElementById('pbar');
+    RIDERS.forEach((r) => {
+      r.audio = new Audio(r.url); r.audio.preload = 'auto';
+      const b = document.createElement('button'); b.className = 'p-btn'; b.textContent = r.e;
+      b.addEventListener('click', () => {
+        try { const cl = r.audio.cloneNode(); cl.volume = 0.9; cl.play().catch(() => {}); } catch (e) {}
+        const w = wagons[riderSlot % wagons.length];
+        riderSlot++;
+        while (w.riderHolder.children.length > 0) w.riderHolder.remove(w.riderHolder.children[0]);
+        // Vagon içine şirin 3D yolcu heykeli + neşeli kafa!
+        const mat = new THREE.MeshPhongMaterial({ color: r.col, shininess: 35 });
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 10), mat); body.position.y = 0.4;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), mat); head.position.set(0, 1.15, 0.35);
+        const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), blackMetal); e1.position.set(-0.22, 1.25, 0.82);
+        const e2 = e1.clone(); e2.position.x = 0.22;
+        w.riderHolder.add(body, head, e1, e2);
+        document.getElementById('info').textContent = r.e + ' Vagona bindi! Çuf çuf!';
+      });
+      pbar.appendChild(b);
+    });
+
+    // Gerçek Tren Düdüğü + Buhar Parçacıkları
     const whistleAudio = new Audio('https://assets.mixkit.co/active_storage/sfx/1630/1630-preview.mp3');
     whistleAudio.preload = 'auto';
     let activeWhistle = null;
 
-    const PASSENGERS = [
-      { e: '🐄', url: 'https://assets.mixkit.co/active_storage/sfx/1751/1751-preview.mp3' },
-      { e: '🐎', url: 'https://assets.mixkit.co/active_storage/sfx/85/85-preview.mp3' },
-      { e: '🐑', url: 'https://assets.mixkit.co/active_storage/sfx/1741/1741-preview.mp3' },
-      { e: '🐶', url: 'https://assets.mixkit.co/active_storage/sfx/1/1-preview.mp3' },
-      { e: '🐱', url: 'https://assets.mixkit.co/active_storage/sfx/93/93-preview.mp3' },
-      { e: '🦁', url: 'https://assets.mixkit.co/active_storage/sfx/6/6-preview.mp3' }
-    ];
-    PASSENGERS.forEach((p) => { p.audio = new Audio(p.url); p.audio.preload = 'auto'; });
-
-    let audioCtx = null;
-    function initAudio() {
-      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    const smokePool = [];
+    const smGeo = new THREE.SphereGeometry(0.55, 8, 8);
+    for (let i = 0; i < 40; i++) {
+      const m = new THREE.Mesh(smGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }));
+      m.visible = false; scene.add(m);
+      smokePool.push({ mesh: m, vy: 0, life: 0 });
+    }
+    let smCur = 0;
+    function emitSteam(count) {
+      const p = new THREE.Vector3(0, 4.6, 2.25);
+      loco.localToWorld(p);
+      for (let i = 0; i < count; i++) {
+        const s = smokePool[smCur++ % smokePool.length];
+        s.mesh.visible = true;
+        s.mesh.position.set(p.x + (Math.random() - 0.5) * 0.6, p.y, p.z + (Math.random() - 0.5) * 0.6);
+        s.mesh.scale.setScalar(0.7 + Math.random() * 0.5);
+        s.vy = 2.6 + Math.random() * 1.8;
+        s.life = 1.25;
+      }
     }
 
-    function playChug() {
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      const len = Math.floor(audioCtx.sampleRate * 0.09);
-      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-      const src = audioCtx.createBufferSource(); src.buffer = buf;
-      const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 1.4;
-      const g = audioCtx.createGain(); g.gain.setValueAtTime(0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-      src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start(now);
-    }
-
-    function playWhistle() {
-      initAudio();
+    document.getElementById('btn-whistle').addEventListener('click', () => {
       if (activeWhistle) { try { activeWhistle.pause(); activeWhistle.currentTime = 0; } catch (e) {} }
-      const cl = whistleAudio.cloneNode(); cl.volume = 0.85; activeWhistle = cl;
+      const cl = whistleAudio.cloneNode(); cl.volume = 0.88; activeWhistle = cl;
       cl.play().catch(() => {});
       setTimeout(() => { if (activeWhistle === cl) try { cl.pause(); } catch (e) {} }, 2200);
-      // Büyük buhar halkası
-      for (let i = 0; i < 10; i++) emitSmoke(true);
-    }
-
-    // Tren & İstasyon Durumu
-    let running = false;
-    let scrollX = 0, wheelAngle = 0, chugTimer = 0;
-    const cars = [
-      { col: '#228be6', colDark: '#1864ab', rider: null },
-      { col: '#40c057', colDark: '#2b8a3e', rider: null },
-      { col: '#be4bdb', colDark: '#862e9c', rider: null }
-    ];
-    let waiting = [];
-    const smoke = [];
-    const hopping = [];
-
-    function resetWaiting() {
-      const shuffled = PASSENGERS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
-      waiting = shuffled.map((p, i) => ({ ...p, slot: i, boarded: false }));
-    }
-    resetWaiting();
-
-    function getTrainMetrics() {
-      const scale = Math.min(1.15, Math.max(0.58, W / 860));
-      const trackY = H * 0.72;
-      const locoX = W * 0.72;
-      return { scale, trackY, locoX };
-    }
-
-    function emitSmoke(big) {
-      const { scale, trackY, locoX } = getTrainMetrics();
-      smoke.push({
-        x: locoX + 46 * scale,
-        y: trackY - 126 * scale,
-        vx: -(38 + Math.random() * 35),
-        vy: -(50 + Math.random() * 45),
-        r: (big ? 16 : 10) * scale,
-        life: 1.4, maxLife: 1.4
-      });
-    }
-
-    document.getElementById('btn-whistle').addEventListener('click', playWhistle);
-    const goBtn = document.getElementById('btn-go');
-    goBtn.addEventListener('click', () => {
-      initAudio();
-      running = !running;
-      goBtn.classList.toggle('running', running);
-      goBtn.textContent = running ? '🛑 DUR' : '🚂 GİT!';
-      if (running) playWhistle();
+      emitSteam(7);
     });
 
-    canvas.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); initAudio();
-      const mx = e.clientX, my = e.clientY;
-      const { scale, trackY, locoX } = getTrainMetrics();
+    let speedLevel = 1; // 0: dur, 1: normal, 2: hızlı
+    const goBtn = document.getElementById('btn-go');
+    goBtn.addEventListener('click', () => {
+      speedLevel = (speedLevel + 1) % 3;
+      goBtn.classList.toggle('fast', speedLevel === 2);
+      goBtn.textContent = speedLevel === 0 ? '🚂 BAŞLA' : speedLevel === 1 ? '⚡ HIZLAN' : '🛑 DUR';
+    });
 
-      // Bekleyen hayvanlara dokunma
-      for (let i = 0; i < waiting.length; i++) {
-        const w = waiting[i];
-        if (w.boarded) continue;
-        const wx = W * (0.20 + i * 0.16);
-        const wy = trackY - 165 * scale;
-        if (Math.hypot(mx - wx, my - wy) < 52) {
-          const freeCar = cars.find((c) => !c.rider);
-          if (freeCar) {
-            w.boarded = true;
-            try { const cl = w.audio.cloneNode(); cl.volume = 0.9; cl.play().catch(() => {}); } catch (err) {}
-            const carIdx = cars.indexOf(freeCar);
-            const targetX = locoX - (168 + carIdx * 144) * scale;
-            hopping.push({
-              e: w.e, x0: wx, y0: wy, x1: targetX, y1: trackY - 82 * scale, t: 0, car: freeCar
-            });
-            document.getElementById('info').textContent = w.e + ' Trene bindi! Çuf çuf!';
-          }
-          return;
-        }
-      }
+    let camMode = 0, orbitYaw = 0, dragging = false, lastX = 0;
+    document.getElementById('btn-cam').addEventListener('click', () => { camMode = (camMode + 1) % 3; orbitYaw = 0; });
+    canvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; });
+    canvas.addEventListener('pointermove', (e) => { if (!dragging) return; orbitYaw -= (e.clientX - lastX) * 0.008; lastX = e.clientX; });
+    canvas.addEventListener('pointerup', () => { dragging = false; });
 
-      // Vagonlardaki hayvana dokununca sesi çıkar
-      cars.forEach((c, idx) => {
-        if (!c.rider) return;
-        const cx = locoX - (168 + idx * 144) * scale;
-        const cy = trackY - 82 * scale;
-        if (Math.hypot(mx - cx, my - cy) < 50 * scale) {
-          const p = PASSENGERS.find((x) => x.e === c.rider);
-          if (p) try { const cl = p.audio.cloneNode(); cl.volume = 0.9; cl.play().catch(() => {}); } catch (err) {}
-        }
-      });
-    }, { passive: false });
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+    });
 
-    function drawWheel(x, y, r, ang) {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-      ctx.fillStyle = '#24272e'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#e03131'; ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 3;
-      for (let i = 0; i < 4; i++) {
-        const a = (i * Math.PI) / 4;
-        ctx.beginPath(); ctx.moveTo(-Math.cos(a) * r * 0.7, -Math.sin(a) * r * 0.7);
-        ctx.lineTo(Math.cos(a) * r * 0.7, Math.sin(a) * r * 0.7); ctx.stroke();
-      }
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
+    let trainT = 1.35, steamTimer = 0;
+    const clock = new THREE.Clock();
+    const camPos = new THREE.Vector3(), lookPos = new THREE.Vector3();
 
-    let last = performance.now();
-    function loop(now) {
-      requestAnimationFrame(loop);
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      const { scale, trackY, locoX } = getTrainMetrics();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      const spd = speedLevel === 0 ? 0 : speedLevel === 1 ? 0.24 : 0.46;
+      trainT = (trainT + spd * dt) % (Math.PI * 2);
 
-      if (running) {
-        scrollX += 240 * dt;
-        wheelAngle += 7.5 * dt;
-        chugTimer -= dt;
-        if (chugTimer <= 0) {
-          playChug();
-          emitSmoke(false);
-          chugTimer = 0.26;
-        }
-      } else if (Math.random() < 0.03) {
-        emitSmoke(false);
-      }
+      // Lokomotif ve 3 vagonu 3D ray üzerinde konumlandır
+      const lp = getTrackPos(trainT), la = getTrackAngle(trainT);
+      loco.position.copy(lp); loco.rotation.y = la;
 
-      // Gökyüzü
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#1976d2'); sky.addColorStop(0.56, '#64b5f6'); sky.addColorStop(0.72, '#d8f3ff');
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-
-      // Uzak Karlı Dağlar (Paralaks kayma)
-      const mOff = (scrollX * 0.18) % 420;
-      for (let x = -420 - mOff; x < W + 420; x += 210) {
-        ctx.fillStyle = '#5c7a99';
-        ctx.beginPath(); ctx.moveTo(x, trackY); ctx.lineTo(x + 115, trackY - 210); ctx.lineTo(x + 230, trackY); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.moveTo(x + 82, trackY - 150); ctx.lineTo(x + 115, trackY - 210); ctx.lineTo(x + 148, trackY - 150); ctx.closePath(); ctx.fill();
-      }
-
-      // Yeşil Çayır & Tepeler
-      const gHill = ctx.createLinearGradient(0, trackY - 50, 0, H);
-      gHill.addColorStop(0, '#51cf66'); gHill.addColorStop(1, '#2b8a3e');
-      ctx.fillStyle = gHill; ctx.fillRect(0, trackY - 40, W, H - trackY + 40);
-
-      // Çam ağaçları (paralaks)
-      const tOff = (scrollX * 0.55) % 190;
-      for (let x = -190 - tOff; x < W + 190; x += 190) {
-        ctx.fillStyle = '#7c4a1e'; ctx.fillRect(x - 6, trackY - 68, 12, 32);
-        ctx.fillStyle = '#237a36';
-        ctx.beginPath(); ctx.moveTo(x - 32, trackY - 58); ctx.lineTo(x, trackY - 124); ctx.lineTo(x + 32, trackY - 58); ctx.closePath(); ctx.fill();
-      }
-
-      // İstasyon Platformunda Bekleyen Hayvanlar
-      if (!running && waiting.some((w) => !w.boarded)) {
-        ctx.fillStyle = 'rgba(255,255,255,0.88)';
-        ctx.beginPath(); ctx.roundRect(W * 0.10, trackY - 215 * scale, W * 0.44, 96 * scale, 24); ctx.fill();
-        ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 4; ctx.stroke();
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        waiting.forEach((w, i) => {
-          if (w.boarded) return;
-          const wx = W * (0.20 + i * 0.16);
-          const wy = trackY - 165 * scale + Math.sin(now * 0.005 + i) * 5;
-          ctx.font = `${Math.round(52 * scale)}px Segoe UI Emoji, Apple Color Emoji, sans-serif`;
-          ctx.fillText(w.e, wx, wy);
-        });
-      }
-
-      // Ahşap Traversler & Çelik Raylar
-      ctx.fillStyle = '#5c3a1e';
-      const rOff = scrollX % 32;
-      for (let x = -32 - rOff; x < W + 32; x += 32) {
-        ctx.fillRect(x, trackY + 4, 14, 12);
-      }
-      ctx.fillStyle = '#ced4da'; ctx.fillRect(0, trackY, W, 6);
-
-      // Duman bulutları
-      for (let i = smoke.length - 1; i >= 0; i--) {
-        const s = smoke[i]; s.life -= dt;
-        if (s.life <= 0) { smoke.splice(i, 1); continue; }
-        s.x += s.vx * dt; s.y += s.vy * dt; s.r += 16 * dt;
-        ctx.globalAlpha = (s.life / s.maxLife) * 0.78;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-
-      // 3 Renkli Vagon
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      cars.forEach((c, idx) => {
-        const cx = locoX - (168 + idx * 144) * scale;
-        const bounce = running ? Math.sin(now * 0.018 + idx) * 2.5 : 0;
-        // Bağlantı demiri
-        ctx.fillStyle = '#343a40';
-        ctx.fillRect(cx + 56 * scale, trackY - 34 * scale + bounce, 34 * scale, 8 * scale);
-        // Vagon gövdesi
-        ctx.fillStyle = c.col;
-        ctx.beginPath(); ctx.roundRect(cx - 58 * scale, trackY - 76 * scale + bounce, 116 * scale, 56 * scale, 12 * scale); ctx.fill();
-        ctx.fillStyle = c.colDark;
-        ctx.fillRect(cx - 58 * scale, trackY - 34 * scale + bounce, 116 * scale, 14 * scale);
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
-        if (c.rider) {
-          ctx.font = `${Math.round(52 * scale)}px Segoe UI Emoji, Apple Color Emoji, sans-serif`;
-          ctx.fillText(c.rider, cx, trackY - 82 * scale + bounce);
-        }
-        drawWheel(cx - 34 * scale, trackY - 14 * scale, 16 * scale, wheelAngle);
-        drawWheel(cx + 34 * scale, trackY - 14 * scale, 16 * scale, wheelAngle);
+      wagons.forEach((w, idx) => {
+        const wt = trainT - (idx + 1) * 0.165;
+        w.group.position.copy(getTrackPos(wt));
+        w.group.rotation.y = getTrackAngle(wt);
       });
 
-      // Gerçekçi Buharlı Lokomotif
-      const lb = running ? Math.sin(now * 0.022) * 2.5 : 0;
-      ctx.save(); ctx.translate(locoX, trackY + lb); ctx.scale(scale, scale);
-      // Kazan & Kabin
-      const boilerG = ctx.createLinearGradient(0, -96, 0, -24);
-      boilerG.addColorStop(0, '#ff4d4f'); boilerG.addColorStop(0.5, '#d92027'); boilerG.addColorStop(1, '#8c1015');
-      ctx.fillStyle = boilerG;
-      ctx.beginPath(); ctx.roundRect(-78, -118, 66, 94, 10); ctx.fill();
-      ctx.beginPath(); ctx.roundRect(-16, -92, 92, 68, 14); ctx.fill();
-      // Pencere & Tavan
-      ctx.fillStyle = '#99e9ff'; ctx.beginPath(); ctx.roundRect(-66, -104, 42, 36, 6); ctx.fill();
-      ctx.fillStyle = '#ffd43b'; ctx.fillRect(-86, -128, 82, 14);
-      // Baca
-      ctx.fillStyle = '#24272e'; ctx.fillRect(36, -130, 22, 42);
-      ctx.fillStyle = '#ffd43b'; ctx.fillRect(30, -138, 34, 12);
-      // Ön far & koruyucu
-      ctx.fillStyle = '#fff3a0'; ctx.beginPath(); ctx.arc(78, -68, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#343a40';
-      ctx.beginPath(); ctx.moveTo(74, -24); ctx.lineTo(104, -6); ctx.lineTo(74, -6); ctx.closePath(); ctx.fill();
-      // Tekerlekler
-      drawWheel(-48, -18, 22, wheelAngle);
-      drawWheel(4, -18, 20, wheelAngle);
-      drawWheel(50, -18, 18, wheelAngle);
-      ctx.restore();
+      wheels.forEach((w) => { w.rotation.x += spd * dt * 18; });
 
-      // Trene zıplayan hayvan animasyonu
-      for (let i = hopping.length - 1; i >= 0; i--) {
-        const h = hopping[i];
-        h.t += dt * 2.2;
-        if (h.t >= 1) {
-          h.car.rider = h.e;
-          hopping.splice(i, 1);
-          continue;
-        }
-        const hx = h.x0 + (h.x1 - h.x0) * h.t;
-        const hy = h.y0 + (h.y1 - h.y0) * h.t - Math.sin(h.t * Math.PI) * 90;
-        ctx.font = `${Math.round(54 * scale)}px Segoe UI Emoji, Apple Color Emoji, sans-serif`;
-        ctx.fillText(h.e, hx, hy);
+      steamTimer -= dt;
+      if (steamTimer <= 0) {
+        emitSteam(speedLevel > 0 ? 2 : 1);
+        steamTimer = speedLevel === 2 ? 0.08 : speedLevel === 1 ? 0.14 : 0.35;
       }
+
+      smokePool.forEach((s) => {
+        if (s.life <= 0) return;
+        s.life -= dt;
+        if (s.life <= 0) { s.mesh.visible = false; return; }
+        s.mesh.position.y += s.vy * dt;
+        s.mesh.scale.addScalar(dt * 1.4);
+        s.mesh.material.opacity = (s.life / 1.25) * 0.65;
+      });
+
+      // 3D Dinamik Kamera (Takip / Yan Sinematik / Yüksek Kuş Bakışı)
+      if (camMode === 0) {
+        const a = la + orbitYaw;
+        camPos.set(lp.x - Math.sin(a) * 18, 9.5, lp.z - Math.cos(a) * 18);
+        lookPos.set(lp.x + Math.sin(la) * 4, 2.2, lp.z + Math.cos(la) * 4);
+      } else if (camMode === 1) {
+        const a = la + Math.PI * 0.38 + orbitYaw;
+        camPos.set(lp.x + Math.sin(a) * 14, 5.5, lp.z + Math.cos(a) * 14);
+        lookPos.set(lp.x, 2.2, lp.z);
+      } else {
+        camPos.set(Math.sin(orbitYaw) * 68, 46, Math.cos(orbitYaw) * 68);
+        lookPos.set(0, 2, 0);
+      }
+      camera.position.lerp(camPos, Math.min(1, dt * 6));
+      camera.lookAt(lookPos);
+      renderer.render(scene, camera);
     }
-    requestAnimationFrame(loop);
+    animate();
   })();
   </script>
 </body>
