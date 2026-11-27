@@ -16,44 +16,58 @@
       padding: max(10px, env(safe-area-inset-top, 10px)) 12px; pointer-events: none;
     }
     .btn {
-      pointer-events: auto; width: 52px; height: 52px; border-radius: 50%; border: 4px solid #fff;
-      font-size: 24px; display: flex; align-items: center; justify-content: center;
+      pointer-events: auto; width: 50px; height: 50px; border-radius: 50%; border: 4px solid #fff;
+      font-size: 22px; display: flex; align-items: center; justify-content: center;
       text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px rgba(0,40,90,0.26);
       transition: transform 0.12s ease; flex: 0 0 auto;
     }
     .btn:active { transform: scale(0.88); }
-    .home-btn { background: linear-gradient(180deg, #ff922b, #f76707); }
-    .sand-btn { background: linear-gradient(180deg, #fde047, #eab308); }
-    .dump-btn { background: linear-gradient(180deg, #f87171, #dc2626); }
-    .top-right { display: flex; gap: 8px; pointer-events: none; }
+    .home-btn  { background: linear-gradient(180deg, #ff922b, #f76707); }
+    .stage-btn {
+      width: auto; border-radius: 999px; padding: 0 13px; gap: 5px;
+      background: linear-gradient(180deg, #a78bfa, #7c3aed); color: #fff;
+      font-size: clamp(12px, 3vw, 15px); font-weight: 900; white-space: nowrap;
+    }
+    .status-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; min-width: 0; }
     .info-pill {
       background: rgba(255,255,255,0.95); border: 4px solid #f59e0b; border-radius: 999px;
-      padding: 6px 16px; font-size: clamp(12px, 3.4vw, 18px); font-weight: 900; color: #92400e;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.18); white-space: nowrap; max-width: 58vw;
+      padding: 5px 15px; font-size: clamp(12px, 3.2vw, 17px); font-weight: 900; color: #92400e;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.18); white-space: nowrap; max-width: 100%;
       overflow: hidden; text-overflow: ellipsis;
     }
+    .mission-badge {
+      background: rgba(15,23,42,0.72); color: #fef08a; border-radius: 999px;
+      padding: 3px 12px; font-size: clamp(11px, 2.7vw, 13px); font-weight: 800;
+      letter-spacing: 0.3px;
+    }
     .bottom-pill {
-      position: fixed; bottom: max(12px, env(safe-area-inset-bottom, 12px)); left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: max(10px, env(safe-area-inset-bottom, 10px)); left: 50%; transform: translateX(-50%);
       z-index: 20; display: flex; gap: 10px; pointer-events: none;
     }
     .big-action {
       pointer-events: auto; border: 4px solid #fff; border-radius: 999px;
-      padding: 10px 20px; font-size: clamp(14px, 3.6vw, 18px); font-weight: 900; color: #fff;
+      padding: 9px 18px; font-size: clamp(13px, 3.4vw, 17px); font-weight: 900; color: #fff;
       cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap;
       box-shadow: 0 6px 0 rgba(0,0,0,0.22), 0 10px 20px rgba(0,0,0,0.24);
       transition: transform 0.1s ease;
     }
     .big-action:active { transform: translateY(4px) scale(0.95); }
     .ba-truck { background: linear-gradient(180deg, #ef4444, #b91c1c); }
-    .ba-truck.ready { animation: glowReady 1s ease-in-out infinite; }
     .ba-horn  { background: linear-gradient(180deg, #fbbf24, #d97706); color: #1f2937; }
-    @keyframes glowReady {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(254,240,138,0.95), 0 6px 0 rgba(0,0,0,0.22); }
-      50% { box-shadow: 0 0 0 10px rgba(254,240,138,0), 0 6px 0 rgba(0,0,0,0.22); }
+    #stage-toast {
+      position: fixed; top: 46%; left: 50%; transform: translate(-50%, -50%) scale(0);
+      z-index: 30; background: linear-gradient(180deg, #ffffff, #fef9c3);
+      border: 6px solid #f59e0b; border-radius: 30px; padding: 18px 28px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35); pointer-events: none;
+      transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
+    #stage-toast.show { transform: translate(-50%, -50%) scale(1); }
+    #stage-toast h2 { font-size: clamp(22px, 5.5vw, 34px); color: #b45309; margin-bottom: 4px; }
+    #stage-toast p  { font-size: clamp(14px, 3.6vw, 19px); font-weight: 800; color: #1e3a8a; }
     @media (max-height: 460px) {
       .big-action { padding: 6px 14px; font-size: 13px; }
-      .bottom-pill { bottom: 6px; }
+      .bottom-pill { bottom: 5px; }
+      .mission-badge { display: none; }
     }
   </style>
 </head>
@@ -61,14 +75,21 @@
   <canvas id="c"></canvas>
   <div class="top-bar">
     <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
-    <div class="info-pill" id="info">👆 Parmağınla kepçeyi kuma sürükle ve kamyona dök!</div>
-    <div class="top-right">
-      <button class="btn sand-btn" id="btn-sand" title="Yeni Kum Dök">🏖️</button>
+    <div class="status-col">
+      <div class="info-pill" id="info">👆 Parmağınla kepçeyi kuma sürükle ve kamyona dök!</div>
+      <div class="mission-badge" id="mission">🏖️ Senaryo 1/3: Altın Kum • 🚚 Kamyon 1/2</div>
     </div>
+    <button class="btn stage-btn" id="btn-stage" type="button">⏭️ Senaryo</button>
   </div>
+
+  <div id="stage-toast">
+    <h2 id="toast-title">🎉 HARİKA ROYAN!</h2>
+    <p id="toast-sub">Yeni Senaryo Başlıyor!</p>
+  </div>
+
   <div class="bottom-pill">
     <button class="big-action ba-horn" id="btn-horn" type="button">📯 KORNA</button>
-    <button class="big-action ba-truck" id="btn-truck" type="button">🚚 DAMPERİ KALDIR</button>
+    <button class="big-action ba-truck" id="btn-truck" type="button">🚚 DAMPER</button>
   </div>
 
   <script>
@@ -77,31 +98,75 @@
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
     const infoEl = document.getElementById('info');
-    const truckBtn = document.getElementById('btn-truck');
+    const missionEl = document.getElementById('mission');
+    const stageToast = document.getElementById('stage-toast');
+    const toastTitle = document.getElementById('toast-title');
+    const toastSub = document.getElementById('toast-sub');
+
+    // =========================================================================
+    // 3 FARKLI ŞANTİYE SENARYOSU (Her senaryo 2 farklı renk kamyonla biter!)
+    // =========================================================================
+    const SCENARIOS = [
+      {
+        id: 'sand', title: 'Altın Kum Şantiyesi', emoji: '🏖️', item: 'altın kum',
+        sky: ['#0284c7', '#38bdf8', '#bae6fd'], hill: '#4ade80',
+        ground: ['#d97706', '#b45309', '#78350f'],
+        pile: ['#fef08a', '#facc15', '#ca8a04'], pileStroke: '#eab308',
+        particleCols: ['#facc15', '#eab308', '#ca8a04', '#a16207'],
+        dustCol: 'rgba(254,240,138,', isRock: false, isSnow: false,
+        trucks: [
+          { name: 'Kırmızı Kamyon', cab: ['#f87171', '#dc2626', '#991b1b'], bed: ['#fde047', '#facc15', '#ca8a04'] },
+          { name: 'Mavi Kamyon',    cab: ['#60a5fa', '#2563eb', '#1e3a8a'], bed: ['#fb923c', '#f97316', '#c2410c'] }
+        ]
+      },
+      {
+        id: 'stone', title: 'Dağ Taş Ocağı', emoji: '🪨', item: 'çakıl taşı',
+        sky: ['#334155', '#64748b', '#cbd5e1'], hill: '#475569',
+        ground: ['#78716c', '#57534e', '#44403c'],
+        pile: ['#cbd5e1', '#94a3b8', '#475569'], pileStroke: '#64748b',
+        particleCols: ['#94a3b8', '#64748b', '#475569', '#cbd5e1'],
+        dustCol: 'rgba(203,213,225,', isRock: true, isSnow: false,
+        trucks: [
+          { name: 'Yeşil Kamyon',   cab: ['#4ade80', '#16a34a', '#14532d'], bed: ['#fde047', '#eab308', '#a16207'] },
+          { name: 'Turuncu Kamyon', cab: ['#fb923c', '#ea580c', '#9a3412'], bed: ['#e2e8f0', '#94a3b8', '#475569'] }
+        ]
+      },
+      {
+        id: 'snow', title: 'Karlı Kış Şantiyesi', emoji: '❄️', item: 'beyaz kar',
+        sky: ['#1d4ed8', '#60a5fa', '#e0f2fe'], hill: '#e2e8f0',
+        ground: ['#cbd5e1', '#94a3b8', '#64748b'],
+        pile: ['#ffffff', '#f1f5f9', '#bae6fd'], pileStroke: '#7dd3fc',
+        particleCols: ['#ffffff', '#e0f2fe', '#bae6fd', '#f8fafc'],
+        dustCol: 'rgba(255,255,255,', isRock: false, isSnow: true,
+        trucks: [
+          { name: 'Mor Kamyon',     cab: ['#c084fc', '#9333ea', '#581c87'], bed: ['#fef08a', '#facc15', '#ca8a04'] },
+          { name: 'Turkuaz Kamyon', cab: ['#2dd4bf', '#0d9488', '#115e59'], bed: ['#fb7185', '#e11d48', '#881337'] }
+        ]
+      }
+    ];
+
+    let scenIdx = 0;      // 0..2
+    let truckNum = 0;     // 0 or 1 (her senaryoda 2 kamyon!)
+    let truckState = 'parked'; // 'parked' | 'leaving' | 'entering'
+    let truckX = 0, truckHomeX = 0, truckY = 0, wheelAngle = 0;
 
     let W = 1, H = 1, groundY = 1, unit = 1;
-    // Dinamik Deforme Olabilen Kum Tepesi (Heightmap!)
     const SAND_COLS = 90;
     const sandH = new Float32Array(SAND_COLS);
     let sandStartX = 0, sandEndX = 1;
+    let excX = 0, excY = 0, shoulderX = 0, shoulderY = 0, L1 = 120, L2 = 105;
 
-    // Araç & Kepçe Konumları
-    let excX = 0, excY = 0, truckX = 0, truckY = 0;
-    let shoulderX = 0, shoulderY = 0, L1 = 120, L2 = 105;
-
-    // Ters Kinematik (IK) Hedef & Güncel Durum
-    let targetX = 0, targetY = 0;
-    let curX = 0, curY = 0;
-    let bucketAngle = 0.4, targetBucketAngle = 0.4;
-    let bucketFill = 0; // 0..1 (Kovadaki kum miktarı)
-    let truckFill = 0;  // 0..1 (Kamyon kasasındaki kum miktarı)
+    let targetX = 0, targetY = 0, curX = 0, curY = 0;
+    let bucketAngle = 0.42, targetBucketAngle = 0.42;
+    let bucketFill = 0, truckFill = 0;
     let truckTilt = 0, targetTruckTilt = 0, truckTipping = false;
-    let wheelSpin = 0;
     let dragging = false;
-    let particles = [], dust = [], stars = [], clouds = [];
-    for (let i = 0; i < 4; i++) clouds.push({ x: Math.random() * 1200, y: 40 + i * 38, s: 0.7 + Math.random() * 0.6, v: 10 + Math.random() * 12 });
 
-    // Gerçekçi Şantiye Ses Motoru (Hidrolik, Kum Kazma/Dökme, Kamyon Kornası, Kutlama)
+    let particles = [], dust = [], stars = [], clouds = [], snowflakes = [];
+    for (let i = 0; i < 4; i++) clouds.push({ x: Math.random() * 1200, y: 42 + i * 36, s: 0.7 + Math.random() * 0.55, v: 10 + Math.random() * 12 });
+    for (let i = 0; i < 45; i++) snowflakes.push({ x: Math.random() * 1400, y: Math.random() * 800, r: 2 + Math.random() * 3.5, v: 26 + Math.random() * 38, sw: Math.random() * 6 });
+
+    // Gerçekçi Ses Motoru (Hidrolik, Kum/Taş Kazma, Kamyon Kornası, Motor, Kutlama)
     let ac = null, lastHyd = 0, lastSandSfx = 0;
     function getAC() {
       if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); }
@@ -110,29 +175,32 @@
     }
     function playHydraulic(speed) {
       const a = getAC(); if (!a) return;
-      const now = a.currentTime;
-      if (now - lastHyd < 0.14) return;
-      lastHyd = now;
+      const now = a.currentTime; if (now - lastHyd < 0.14) return; lastHyd = now;
       const o = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter();
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(75 + Math.min(80, speed * 0.12), now);
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(75 + Math.min(80, speed * 0.12), now);
       o.frequency.linearRampToValueAtTime(92 + Math.min(80, speed * 0.15), now + 0.13);
       lp.type = 'lowpass'; lp.frequency.value = 340;
-      g.gain.setValueAtTime(0.045, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-      o.connect(lp); lp.connect(g); g.connect(a.destination);
-      o.start(now); o.stop(now + 0.16);
+      g.gain.setValueAtTime(0.042, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      o.connect(lp); lp.connect(g); g.connect(a.destination); o.start(now); o.stop(now + 0.16);
     }
-    function playSandScrape(loud) {
+    function playMaterialSfx(loud) {
       const a = getAC(); if (!a) return;
-      const now = a.currentTime;
-      if (now - lastSandSfx < 0.09) return;
-      lastSandSfx = now;
+      const now = a.currentTime; if (now - lastSandSfx < 0.09) return; lastSandSfx = now;
+      const sc = SCENARIOS[scenIdx];
+      if (sc.isRock) {
+        // Taş tıkırtısı!
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(170 + Math.random() * 160, now);
+        o.frequency.exponentialRampToValueAtTime(65, now + 0.08);
+        g.gain.setValueAtTime(loud ? 0.2 : 0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        o.connect(g); g.connect(a.destination); o.start(now); o.stop(now + 0.1);
+      }
       const dur = 0.11, buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
       const d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length * 0.5);
       const s = a.createBufferSource(); s.buffer = buf;
-      const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1350 + Math.random() * 450; bp.Q.value = 0.9;
-      const g = a.createGain(); g.gain.setValueAtTime(loud ? 0.16 : 0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = sc.isSnow ? 2200 : sc.isRock ? 900 : 1400; bp.Q.value = 0.9;
+      const g = a.createGain(); g.gain.setValueAtTime(loud ? 0.15 : 0.085, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
       s.connect(bp); bp.connect(g); g.connect(a.destination); s.start(now);
     }
     function playHorn() {
@@ -141,36 +209,106 @@
       [0, 0.24].forEach((st) => {
         [196, 246.94].forEach((f) => {
           const o = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter();
-          o.type = 'sawtooth'; o.frequency.value = f;
-          lp.type = 'lowpass'; lp.frequency.value = 1050;
+          o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 1050;
           g.gain.setValueAtTime(0.001, now + st); g.gain.exponentialRampToValueAtTime(0.14, now + st + 0.035);
           g.gain.exponentialRampToValueAtTime(0.001, now + st + 0.19);
-          o.connect(lp); lp.connect(g); g.connect(a.destination);
-          o.start(now + st); o.stop(now + st + 0.21);
+          o.connect(lp); lp.connect(g); g.connect(a.destination); o.start(now + st); o.stop(now + st + 0.21);
         });
       });
     }
-    function playChime() {
+    function playVictory() {
       const a = getAC(); if (!a) return;
       const now = a.currentTime;
-      [523.25, 659.25, 783.99].forEach((f, i) => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
         const o = a.createOscillator(), g = a.createGain();
         o.type = 'sine'; o.frequency.value = f;
-        g.gain.setValueAtTime(0.11, now + i * 0.07); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.22);
-        o.connect(g); g.connect(a.destination); o.start(now + i * 0.07); o.stop(now + i * 0.07 + 0.24);
+        g.gain.setValueAtTime(0.13, now + i * 0.09); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.28);
+        o.connect(g); g.connect(a.destination); o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.3);
       });
     }
 
-    function resetSandPile() {
-      const maxH = H * 0.26;
+    function showToast(title, sub, ms) {
+      toastTitle.textContent = title; toastSub.textContent = sub;
+      stageToast.classList.add('show');
+      setTimeout(() => stageToast.classList.remove('show'), ms || 2200);
+    }
+
+    function updateMissionBadge() {
+      const sc = SCENARIOS[scenIdx];
+      missionEl.textContent = sc.emoji + ' Senaryo ' + (scenIdx + 1) + '/3: ' + sc.title + ' • 🚚 ' + (truckNum + 1) + '/2';
+    }
+
+    function resetPile() {
+      const maxH = H * 0.25;
       for (let i = 0; i < SAND_COLS; i++) {
-        const t = i / (SAND_COLS - 1); // 0..1
-        // Güzel kubbeli doğal altın kum tepesi
-        const bell = Math.pow(Math.sin(t * Math.PI), 1.45);
-        sandH[i] = maxH * (0.14 + 0.86 * bell);
+        const t = i / (SAND_COLS - 1);
+        sandH[i] = maxH * (0.1 + 0.9 * Math.pow(Math.sin(t * Math.PI), 1.45));
       }
-      playSandScrape(true);
-      infoEl.textContent = '🏖️ Taze altın kum tepesi geldi! Kepçeyle kaz!';
+    }
+
+    function startScenario(idx, announce) {
+      scenIdx = (idx + SCENARIOS.length) % SCENARIOS.length;
+      truckNum = 0;
+      truckFill = 0;
+      bucketFill = 0;
+      truckTilt = targetTruckTilt = 0;
+      truckTipping = false;
+      truckState = 'entering';
+      truckX = W + unit * 2.2;
+      resetPile();
+      updateMissionBadge();
+      const sc = SCENARIOS[scenIdx];
+      infoEl.textContent = sc.emoji + ' ' + sc.title + '! ' + sc.trucks[0].name + ' geliyor!';
+      if (announce) showToast(sc.emoji + ' ' + sc.title, '2 kamyonu ' + sc.item + ' ile doldur!', 2200);
+    }
+
+    // Kamyon %100 Dolunca Korna Çalıp Gider, Yerine Farklı Renkli Yeni Kamyon Gelir!
+    function dispatchFullTruck() {
+      if (truckState !== 'parked') return;
+      playHorn();
+      playVictory();
+      truckState = 'leaving';
+      for (let i = 0; i < 18; i++) {
+        stars.push({
+          x: truckX + (Math.random() - 0.5) * unit * 2,
+          y: truckY - unit * 1.4 - Math.random() * unit,
+          vy: -55 - Math.random() * 65, r: 8 + Math.random() * 9, life: 1.2
+        });
+      }
+      if (truckNum === 0) {
+        infoEl.textContent = '🎉 1. Kamyon dolup gidiyor! Yeni kamyon yolda!';
+      } else {
+        // 2. kamyon da doldu -> Yığın tamamen temizlensin!
+        for (let i = 0; i < SAND_COLS; i++) sandH[i] = 4;
+        infoEl.textContent = '🏆 2 Kamyon da doldu! Senaryo tamamlandı!';
+      }
+    }
+
+    // Manuel Damper Boşaltma (İsterse yarım dolu kamyonu arkaya boşaltabilir)
+    function triggerManualDump() {
+      if (truckState !== 'parked' || truckTipping) return;
+      getAC(); playHorn();
+      truckTipping = true; targetTruckTilt = -0.68;
+      infoEl.textContent = '🚚 DAMPER KALKTI! Arkadan dökülüyor!';
+      const sc = SCENARIOS[scenIdx];
+      setTimeout(() => {
+        if (truckFill > 0.05) {
+          playMaterialSfx(true);
+          const count = Math.round(24 + truckFill * 52);
+          for (let i = 0; i < count; i++) {
+            particles.push({
+              x: truckX - unit * 1.35 + (Math.random() - 0.5) * unit * 0.35,
+              y: truckY - unit * 0.72 + (Math.random() - 0.5) * unit * 0.25,
+              vx: -65 - Math.random() * 120, vy: -25 - Math.random() * 70,
+              r: sc.isRock ? 5 + Math.random() * 4 : 3 + Math.random() * 4,
+              col: sc.particleCols[i % sc.particleCols.length],
+              isRock: sc.isRock, life: 1.4
+            });
+          }
+        }
+        truckFill = 0;
+      }, 360);
+      setTimeout(() => { targetTruckTilt = 0; truckTipping = false; }, 1450);
     }
 
     function layout() {
@@ -181,14 +319,10 @@
 
       groundY = H * 0.78;
       unit = Math.min(W / 10.5, H / 5.6);
-
-      // Solda Altın Kum Tepesi | Ortada Sarı Kepçe | Sağda Damperli Kamyon
-      sandStartX = W * 0.02;
-      sandEndX   = W * 0.38;
-      excX = W * 0.45;
-      excY = groundY;
-      truckX = W * 0.79;
-      truckY = groundY;
+      sandStartX = W * 0.02; sandEndX = W * 0.38;
+      excX = W * 0.45; excY = groundY;
+      truckHomeX = W * 0.79; truckY = groundY;
+      if (truckState === 'parked') truckX = truckHomeX;
 
       shoulderX = excX - unit * 0.12;
       shoulderY = excY - unit * 1.18;
@@ -198,82 +332,23 @@
       if (curX === 0) {
         targetX = curX = sandStartX + (sandEndX - sandStartX) * 0.65;
         targetY = curY = groundY - H * 0.22;
-        resetSandPile();
+        startScenario(0, false);
       }
     }
     window.addEventListener('resize', layout);
     layout();
 
-    // Kamyon Damperini Kaldır & Arkadan Boşalt!
-    function triggerTruckDump() {
-      if (truckTipping) return;
-      getAC();
-      playHorn();
-      truckTipping = true;
-      targetTruckTilt = -0.68; // Ön taraf yukarı kalkar, kasa ARKAYA (sola) eğilir!
-      truckBtn.classList.remove('ready');
-      infoEl.textContent = '🚚 DAMPER KALKTI! Kumlar arkadan dökülüyor!';
-
-      setTimeout(() => {
-        if (truckFill > 0.05) {
-          playSandScrape(true);
-          const count = Math.round(28 + truckFill * 58);
-          for (let i = 0; i < count; i++) {
-            particles.push({
-              x: truckX - unit * 1.35 + (Math.random() - 0.5) * unit * 0.35,
-              y: truckY - unit * 0.72 + (Math.random() - 0.5) * unit * 0.25,
-              vx: -65 - Math.random() * 125,
-              vy: -25 - Math.random() * 75,
-              r: 3 + Math.random() * 4.5,
-              col: i % 4 === 0 ? '#a16207' : i % 2 === 0 ? '#facc15' : '#eab308',
-              life: 1.5
-            });
-          }
-          for (let i = 0; i < 16; i++) {
-            stars.push({
-              x: truckX - unit * 0.4 + (Math.random() - 0.5) * unit * 2,
-              y: truckY - unit * 1.5 - Math.random() * unit,
-              vy: -50 - Math.random() * 60, r: 8 + Math.random() * 9, life: 1.1
-            });
-          }
-          playChime();
-        }
-        truckFill = 0;
-      }, 360);
-
-      setTimeout(() => {
-        targetTruckTilt = 0;
-        truckTipping = false;
-        infoEl.textContent = '🚜 Kamyon boşaldı! Tekrar dolduralım!';
-      }, 1550);
-    }
-
-    document.getElementById('btn-sand').addEventListener('click', () => { getAC(); resetSandPile(); });
+    document.getElementById('btn-stage').addEventListener('click', () => { getAC(); playHorn(); startScenario(scenIdx + 1, true); });
     document.getElementById('btn-horn').addEventListener('click', () => { getAC(); playHorn(); });
-    truckBtn.addEventListener('click', triggerTruckDump);
+    document.getElementById('btn-truck').addEventListener('click', triggerManualDump);
 
     function handlePointer(x, y, isDown) {
-      // Kamyona doğrudan dokunursa damper kalksın!
-      if (isDown && Math.abs(x - truckX) < unit * 1.4 && y > truckY - unit * 2.1 && y < truckY + unit * 0.3 && truckFill > 0.15) {
-        triggerTruckDump();
-        return;
-      }
-      // Kepçe kabinine dokunursa korna çalsın!
-      if (isDown && Math.abs(x - excX) < unit * 0.9 && y > excY - unit * 1.9 && y < excY - unit * 0.4) {
-        playHorn();
-        return;
-      }
+      if (isDown && Math.abs(x - excX) < unit * 0.9 && y > excY - unit * 1.9 && y < excY - unit * 0.4) { playHorn(); return; }
       targetX = x;
       targetY = Math.min(groundY - 10, Math.max(H * 0.14, y));
     }
-
-    canvas.addEventListener('pointerdown', (e) => {
-      getAC(); dragging = true; handlePointer(e.clientX, e.clientY, true);
-    });
-    canvas.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      handlePointer(e.clientX, e.clientY, false);
-    });
+    canvas.addEventListener('pointerdown', (e) => { getAC(); dragging = true; handlePointer(e.clientX, e.clientY, true); });
+    canvas.addEventListener('pointermove', (e) => { if (!dragging) return; handlePointer(e.clientX, e.clientY, false); });
     window.addEventListener('pointerup', () => { dragging = false; });
 
     function roundRect(x, y, w, h, r) {
@@ -284,23 +359,12 @@
       ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
     }
 
-    // Gerçekçi Hidrolik Silindir Çizici (Siyah Gövde + Hareketli Krom Piston Kolu!)
     function drawHydraulic(x1, y1, x2, y2, thick) {
-      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+      const dx = x2 - x1, dy = y2 - y1;
       const mx = x1 + dx * 0.56, my = y1 + dy * 0.56;
-      ctx.save();
-      ctx.lineCap = 'round';
-      // Krom piston çubuğu
-      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = thick * 0.55;
-      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(x2, y2); ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = thick * 0.2;
-      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(x2, y2); ctx.stroke();
-      // Koyu çelik silindir gövdesi
-      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = thick;
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(mx, my); ctx.stroke();
-      ctx.strokeStyle = '#475569'; ctx.lineWidth = thick * 0.32;
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(mx, my); ctx.stroke();
-      // Bağlantı pimleri
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = thick * 0.55; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = thick; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(mx, my); ctx.stroke();
       ctx.fillStyle = '#94a3b8';
       ctx.beginPath(); ctx.arc(x1, y1, thick * 0.55, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(x2, y2, thick * 0.55, 0, Math.PI * 2); ctx.fill();
@@ -312,8 +376,40 @@
       requestAnimationFrame(loop);
       const dt = Math.min(0.04, (now - lastT) / 1000); lastT = now;
       elapsed += dt;
+      const sc = SCENARIOS[scenIdx];
+      const curTruck = sc.trucks[truckNum];
 
-      // 1. Kepçe Kova Hedefine Yumuşak Hareket + Hidrolik Sesi
+      // 1. Kamyon Gidiş / Geliş Animasyonu (Dönen Tekerlekler!)
+      if (truckState === 'leaving') {
+        const spd = unit * 4.4;
+        truckX += spd * dt;
+        wheelAngle += (spd / (unit * 0.38)) * dt;
+        if (truckX > W + unit * 2.6) {
+          if (truckNum === 0) {
+            // 2. farklı renkli kamyon gelsin!
+            truckNum = 1;
+            truckFill = 0;
+            truckState = 'entering';
+            updateMissionBadge();
+            infoEl.textContent = '🚚 ' + sc.trucks[1].name + ' geliyor! Son kamyonu doldur!';
+          } else {
+            // 2 kamyon da bitti -> Sonraki senaryoya geç!
+            startScenario(scenIdx + 1, true);
+          }
+        }
+      } else if (truckState === 'entering') {
+        const diff = truckX - truckHomeX;
+        const spd = Math.max(unit * 1.4, Math.min(unit * 4.2, diff * 3.0));
+        truckX -= spd * dt;
+        wheelAngle -= (spd / (unit * 0.38)) * dt;
+        if (truckX <= truckHomeX) {
+          truckX = truckHomeX;
+          truckState = 'parked';
+          infoEl.textContent = sc.emoji + ' ' + curTruck.name + ' hazır! Kepçeyle ' + sc.item + ' doldur!';
+        }
+      }
+
+      // 2. Kepçe Ters Kinematik (IK)
       const prevX = curX, prevY = curY;
       const dxT = targetX - shoulderX, dyT = targetY - shoulderY;
       const maxR = L1 + L2 - 8, minR = Math.max(45, Math.abs(L1 - L2) + 22);
@@ -327,79 +423,72 @@
       const moveSpd = Math.hypot(curX - prevX, curY - prevY) / Math.max(0.008, dt);
       if (dragging && moveSpd > 75) playHydraulic(moveSpd);
 
-      // 2. Ters Kinematik (IK): Omuz -> Dirsek -> Kova
       const facingRight = curX > excX + unit * 0.15;
       const dx = curX - shoulderX, dy = curY - shoulderY;
       const d = Math.max(minR, Math.min(maxR, Math.hypot(dx, dy)));
       const baseA = Math.atan2(dy, dx);
       const cosA = Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)));
-      const bend = facingRight ? -1 : 1; // Dirsek daima YUKARI bükülür!
-      const boomA = baseA + bend * Math.acos(cosA);
+      const boomA = baseA + (facingRight ? -1 : 1) * Math.acos(cosA);
       const elbowX = shoulderX + Math.cos(boomA) * L1;
       const elbowY = shoulderY + Math.sin(boomA) * L1;
-      const stickA = Math.atan2(curY - elbowY, curX - elbowX);
 
-      // 3. Kum Tepesi Kazma & Kamyona Dökme Mantığı!
+      // 3. Yığın Kazma (2 Kamyonda Yığın Biter!) & Kamyona Dökme
       const overSand = curX >= sandStartX && curX <= sandEndX;
-      const overTruckBed = Math.abs(curX - (truckX - unit * 0.25)) < unit * 1.15 && curY < truckY - unit * 0.95 && curY > truckY - unit * 3.0;
+      const overTruckBed = truckState === 'parked' && !truckTipping && Math.abs(curX - (truckX - unit * 0.35)) < unit * 1.15 && curY < truckY - unit * 0.95 && curY > truckY - unit * 3.0;
 
       if (overSand) {
         const colF = ((curX - sandStartX) / (sandEndX - sandStartX)) * (SAND_COLS - 1);
         const col = Math.max(0, Math.min(SAND_COLS - 1, Math.round(colF)));
         const surfY = groundY - sandH[col];
-        if (curY >= surfY - unit * 0.22) {
-          // Kova kuma daldı -> Doldukça ağzı içeri kıvrılıp kapanır!
+        if (curY >= surfY - unit * 0.24) {
           targetBucketAngle = 0.55 - bucketFill * 1.15;
           let scooped = 0;
-          for (let k = -4; k <= 4; k++) {
+          for (let k = -6; k <= 6; k++) {
             const idx = col + k;
             if (idx >= 0 && idx < SAND_COLS) {
-              const bite = Math.max(0, (1 - Math.abs(k) / 5) * 34 * dt);
-              const take = Math.min(sandH[idx] - 6, bite);
+              // 2 kamyonda tüm yığın bitmesi için güçlü kazma
+              const bite = Math.max(0, (1 - Math.abs(k) / 7) * 54 * dt);
+              const take = Math.min(Math.max(0, sandH[idx] - 4), bite);
               if (take > 0) { sandH[idx] -= take; scooped += take; }
             }
           }
           if (scooped > 0.05 && bucketFill < 1) {
-            bucketFill = Math.min(1, bucketFill + scooped * 0.022);
-            playSandScrape(false);
+            bucketFill = Math.min(1, bucketFill + scooped * 0.015);
+            playMaterialSfx(false);
             if (Math.random() > 0.4) {
               dust.push({ x: curX + (Math.random() - 0.5) * 26, y: curY, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 45, r: 8 + Math.random() * 12, life: 0.7 });
             }
-            if (bucketFill > 0.85) infoEl.textContent = '✨ Kova dolup kapandı! Sağdaki kamyonun üstüne götür!';
+            if (bucketFill > 0.85) infoEl.textContent = '✨ Kova dolup kapandı! ' + curTruck.name + ' kasasına götür!';
           }
         } else {
-          // Havada: Doluysa ağzı yukarı kıvrık KAPALI taşır, boşsa kazmaya hazır açık durur!
           targetBucketAngle = bucketFill > 0.12 ? -0.68 : 0.42;
         }
-      } else if (overTruckBed && bucketFill > 0.03 && !truckTipping) {
-        // Kamyon kasasının üstünde -> Kova ağzı AŞAĞI açılır ve şelale gibi kum döker!
+      } else if (overTruckBed && bucketFill > 0.03) {
         targetBucketAngle = 1.48;
-        const pour = Math.min(bucketFill, dt * 1.45);
+        const pour = Math.min(bucketFill, dt * 1.5);
         bucketFill -= pour;
-        truckFill = Math.min(1, truckFill + pour * 0.36);
-        playSandScrape(true);
+        // 3 dolu kepçe = 1 tam dolu kamyon!
+        truckFill = Math.min(1, truckFill + pour * 0.38);
+        playMaterialSfx(true);
         for (let i = 0; i < 3; i++) {
           particles.push({
             x: curX + (Math.random() - 0.5) * 22, y: curY + 12,
             vx: (Math.random() - 0.5) * 35, vy: 40 + Math.random() * 60,
-            r: 3 + Math.random() * 3.8,
-            col: i === 0 ? '#a16207' : '#facc15',
-            life: 0.85
+            r: sc.isRock ? 5 + Math.random() * 3.5 : 3 + Math.random() * 3.5,
+            col: sc.particleCols[i % sc.particleCols.length],
+            isRock: sc.isRock, life: 0.8
           });
         }
         if (truckFill >= 0.96) {
-          infoEl.textContent = '🚚 Kamyon AĞZINA KADAR DOLDU! DAMPERİ KALDIR!';
-          truckBtn.classList.add('ready');
-          playChime();
+          dispatchFullTruck();
         } else {
-          infoEl.textContent = '🎉 Harika! Kamyon doluyor (%' + Math.round(truckFill * 100) + ')';
+          infoEl.textContent = '🚚 ' + curTruck.name + ' doluyor (%' + Math.round(truckFill * 100) + ')';
         }
       } else {
-        // Taşıma pozisyonu: Kova doluysa ağzı sıkıca KAPALI (yukarı kıvrık), boşsa açık!
         targetBucketAngle = bucketFill > 0.12 ? -0.68 : 0.42;
       }
 
-      // Doğal kum kayması (Angle-of-repose yumuşatma)
+      // Yığın doğal kayması
       for (let i = 1; i < SAND_COLS - 1; i++) {
         const diffL = sandH[i] - sandH[i - 1], diffR = sandH[i] - sandH[i + 1];
         if (diffL > 5) { sandH[i] -= 1.2; sandH[i - 1] += 1.2; }
@@ -410,21 +499,21 @@
       truckTilt += (targetTruckTilt - truckTilt) * Math.min(1, dt * 5.5);
 
       // =======================================================================
-      // STÜDYO KALİTESİ ÇİZİM (Gökyüzü, Tepeler, Kum Tepesi, Kepçe, Kamyon)
+      // STÜDYO ÇİZİMİ
       // =======================================================================
-      // 1. Güneşli Gökyüzü & Bulutlar
       const sky = ctx.createLinearGradient(0, 0, 0, groundY);
-      sky.addColorStop(0, '#0284c7'); sky.addColorStop(0.55, '#38bdf8'); sky.addColorStop(1, '#bae6fd');
+      sky.addColorStop(0, sc.sky[0]); sky.addColorStop(0.55, sc.sky[1]); sky.addColorStop(1, sc.sky[2]);
       ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
 
-      // Parlayan Güneş
-      const sunG = ctx.createRadialGradient(W * 0.14, H * 0.15, 8, W * 0.14, H * 0.15, 72);
-      sunG.addColorStop(0, '#fef9c3'); sunG.addColorStop(0.45, '#fde047'); sunG.addColorStop(1, 'rgba(253,224,71,0)');
-      ctx.fillStyle = sunG; ctx.beginPath(); ctx.arc(W * 0.14, H * 0.15, 72, 0, Math.PI * 2); ctx.fill();
+      if (!sc.isRock) {
+        const sunG = ctx.createRadialGradient(W * 0.14, H * 0.15, 8, W * 0.14, H * 0.15, 70);
+        sunG.addColorStop(0, '#fef9c3'); sunG.addColorStop(0.45, '#fde047'); sunG.addColorStop(1, 'rgba(253,224,71,0)');
+        ctx.fillStyle = sunG; ctx.beginPath(); ctx.arc(W * 0.14, H * 0.15, 70, 0, Math.PI * 2); ctx.fill();
+      }
 
       clouds.forEach((cl) => {
         cl.x += cl.v * dt; if (cl.x > W + 140) cl.x = -140;
-        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.fillStyle = 'rgba(255,255,255,0.86)';
         ctx.beginPath();
         ctx.arc(cl.x, cl.y, 24 * cl.s, 0, Math.PI * 2);
         ctx.arc(cl.x + 24 * cl.s, cl.y - 10 * cl.s, 28 * cl.s, 0, Math.PI * 2);
@@ -432,203 +521,177 @@
         ctx.fill();
       });
 
-      // Uzak Yeşil Tepeler
-      ctx.fillStyle = '#4ade80';
+      // Uzak Tepeler / Dağlar
+      ctx.fillStyle = sc.hill;
       ctx.beginPath(); ctx.moveTo(0, groundY);
-      ctx.quadraticCurveTo(W * 0.25, groundY - H * 0.17, W * 0.55, groundY);
-      ctx.quadraticCurveTo(W * 0.82, groundY - H * 0.14, W, groundY - 20);
+      if (sc.isRock) {
+        ctx.lineTo(W * 0.18, groundY - H * 0.25); ctx.lineTo(W * 0.38, groundY - H * 0.08);
+        ctx.lineTo(W * 0.62, groundY - H * 0.28); ctx.lineTo(W * 0.85, groundY - H * 0.12);
+        ctx.lineTo(W, groundY - H * 0.2);
+      } else {
+        ctx.quadraticCurveTo(W * 0.25, groundY - H * 0.17, W * 0.55, groundY);
+        ctx.quadraticCurveTo(W * 0.82, groundY - H * 0.14, W, groundY - 20);
+      }
       ctx.lineTo(W, groundY); ctx.closePath(); ctx.fill();
 
-      // Şantiye Toprak Zemini
+      // Zemin
       const grd = ctx.createLinearGradient(0, groundY, 0, H);
-      grd.addColorStop(0, '#d97706'); grd.addColorStop(0.18, '#b45309'); grd.addColorStop(1, '#78350f');
+      grd.addColorStop(0, sc.ground[0]); grd.addColorStop(0.2, sc.ground[1]); grd.addColorStop(1, sc.ground[2]);
       ctx.fillStyle = grd; ctx.fillRect(0, groundY, W, H - groundY);
-      ctx.fillStyle = '#92400e'; ctx.fillRect(0, groundY, W, 6);
 
-      // 2. DEFORME OLABİLEN ALTIN KUM TEPESİ
-      const sandGrad = ctx.createLinearGradient(0, groundY - H * 0.28, 0, groundY + 10);
-      sandGrad.addColorStop(0, '#fef08a'); sandGrad.addColorStop(0.35, '#facc15'); sandGrad.addColorStop(1, '#ca8a04');
-      ctx.fillStyle = sandGrad;
-      ctx.beginPath();
-      ctx.moveTo(sandStartX, groundY + 4);
+      // 2. DEFORME OLABİLEN MALZEME YIĞINI (Kum / Taş / Kar)
+      const pileGrad = ctx.createLinearGradient(0, groundY - H * 0.28, 0, groundY + 10);
+      pileGrad.addColorStop(0, sc.pile[0]); pileGrad.addColorStop(0.4, sc.pile[1]); pileGrad.addColorStop(1, sc.pile[2]);
+      ctx.fillStyle = pileGrad;
+      ctx.beginPath(); ctx.moveTo(sandStartX, groundY + 4);
       for (let i = 0; i < SAND_COLS; i++) {
         const sx = sandStartX + (i / (SAND_COLS - 1)) * (sandEndX - sandStartX);
         ctx.lineTo(sx, groundY - sandH[i]);
       }
       ctx.lineTo(sandEndX, groundY + 4); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#eab308'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.strokeStyle = sc.pileStroke; ctx.lineWidth = 3; ctx.stroke();
 
-      // 3. DAMPERLİ KAMYON (SAĞDA)
+      // Taş ocağında yığın üstünde belirgin kaya dokuları
+      if (sc.isRock) {
+        for (let i = 6; i < SAND_COLS - 6; i += 7) {
+          if (sandH[i] < 18) continue;
+          const sx = sandStartX + (i / (SAND_COLS - 1)) * (sandEndX - sandStartX);
+          ctx.fillStyle = i % 2 === 0 ? '#64748b' : '#475569';
+          ctx.beginPath(); ctx.arc(sx, groundY - sandH[i] * 0.55, 7 + (i % 5), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // 3. DAMPERLİ KAMYON (Farklı Renkli, Dönen Tekerlekli, Arkadan Boşaltmalı!)
       ctx.save();
       ctx.translate(truckX, truckY);
-      // Zemin gölgesi
-      ctx.fillStyle = 'rgba(40,20,0,0.34)';
+      ctx.fillStyle = 'rgba(20,20,20,0.3)';
       ctx.beginPath(); ctx.ellipse(0, 2, unit * 1.45, unit * 0.16, 0, 0, Math.PI * 2); ctx.fill();
 
-      // Hidrolik kaldırma silindiri (Şasiden kasanın ön altına doğru iter!)
       if (truckTilt < -0.02) {
         const liftX = -unit * 1.28 + Math.cos(truckTilt) * unit * 1.15;
         const liftY = -unit * 0.62 + Math.sin(truckTilt) * unit * 1.15;
         drawHydraulic(-unit * 0.15, -unit * 0.48, liftX, liftY, unit * 0.12);
       }
 
-      // Kalkan Hidrolik Kasa (Menteşe ARKADA/SOLDA: -unit*1.28 -> Ön taraf yukarı kalkar, kum arkadan dökülür!)
       ctx.save();
       ctx.translate(-unit * 1.28, -unit * 0.62);
       ctx.rotate(truckTilt);
-      // Kasadaki büyüyen altın kum yükü!
       if (truckFill > 0.02) {
         const fh = unit * (0.25 + truckFill * 0.72);
         const sg = ctx.createLinearGradient(0, -unit * 0.9 - fh, 0, -unit * 0.1);
-        sg.addColorStop(0, '#fef08a'); sg.addColorStop(0.5, '#facc15'); sg.addColorStop(1, '#ca8a04');
+        sg.addColorStop(0, sc.pile[0]); sg.addColorStop(0.5, sc.pile[1]); sg.addColorStop(1, sc.pile[2]);
         ctx.fillStyle = sg;
         ctx.beginPath();
         ctx.moveTo(unit * 0.08, -unit * 0.15);
         ctx.quadraticCurveTo(unit * 0.88, -unit * 0.5 - fh, unit * 1.66, -unit * 0.15);
         ctx.closePath(); ctx.fill();
       }
-      // Kasa gövdesi (Sarı metalik, sol arka kapak döküm için eğimli)
       const bedG = ctx.createLinearGradient(0, -unit * 0.95, 0, 0);
-      bedG.addColorStop(0, '#fde047'); bedG.addColorStop(0.45, '#facc15'); bedG.addColorStop(1, '#ca8a04');
-      ctx.fillStyle = bedG; ctx.strokeStyle = '#713f12'; ctx.lineWidth = 3;
+      bedG.addColorStop(0, curTruck.bed[0]); bedG.addColorStop(0.45, curTruck.bed[1]); bedG.addColorStop(1, curTruck.bed[2]);
+      ctx.fillStyle = bedG; ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(-unit * 0.06, -unit * 0.86);
-      ctx.lineTo(unit * 1.72, -unit * 0.88);
-      ctx.lineTo(unit * 1.72, -unit * 0.04);
-      ctx.lineTo(unit * 0.06, -unit * 0.04);
+      ctx.moveTo(-unit * 0.06, -unit * 0.86); ctx.lineTo(unit * 1.72, -unit * 0.88);
+      ctx.lineTo(unit * 1.72, -unit * 0.04); ctx.lineTo(unit * 0.06, -unit * 0.04);
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      // Kasa yan destek kaburgaları
-      ctx.fillStyle = '#eab308';
+      ctx.fillStyle = 'rgba(0,0,0,0.14)';
       for (let r = 0.34; r <= 1.4; r += 0.35) ctx.fillRect(unit * r, -unit * 0.82, unit * 0.1, unit * 0.72);
       ctx.restore();
 
-      // Kamyon Şasisi
-      ctx.fillStyle = '#1e293b';
-      roundRect(-unit * 1.25, -unit * 0.62, unit * 2.45, unit * 0.28, 6); ctx.fill();
-
-      // Kırmızı Metalik Kamyon Kabini (Sağ önde)
+      ctx.fillStyle = '#1e293b'; roundRect(-unit * 1.25, -unit * 0.62, unit * 2.45, unit * 0.28, 6); ctx.fill();
       const cabG = ctx.createLinearGradient(0, -unit * 1.65, 0, -unit * 0.45);
-      cabG.addColorStop(0, '#f87171'); cabG.addColorStop(0.4, '#dc2626'); cabG.addColorStop(1, '#991b1b');
-      ctx.fillStyle = cabG; ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 3;
+      cabG.addColorStop(0, curTruck.cab[0]); cabG.addColorStop(0.4, curTruck.cab[1]); cabG.addColorStop(1, curTruck.cab[2]);
+      ctx.fillStyle = cabG; ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 3;
       roundRect(unit * 0.56, -unit * 1.58, unit * 0.86, unit * 1.12, 14); ctx.fill(); ctx.stroke();
-      // Kabin Camı
       const winG = ctx.createLinearGradient(unit * 0.78, -unit * 1.48, unit * 1.35, -unit * 0.92);
       winG.addColorStop(0, '#e0f2fe'); winG.addColorStop(1, '#0284c7');
       ctx.fillStyle = winG; roundRect(unit * 0.78, -unit * 1.46, unit * 0.56, unit * 0.54, 8); ctx.fill();
-      // Far
       ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(unit * 1.38, -unit * 0.74, unit * 0.11, 0, Math.PI * 2); ctx.fill();
 
-      // Kamyon Tekerlekleri
       [-unit * 0.78, unit * 0.85].forEach((wx) => {
-        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(wx, -unit * 0.38, unit * 0.38, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(wx, -unit * 0.38, unit * 0.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.arc(wx, -unit * 0.38, unit * 0.08, 0, Math.PI * 2); ctx.fill();
+        ctx.save(); ctx.translate(wx, -unit * 0.38); ctx.rotate(wheelAngle);
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, 0, unit * 0.38, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = curTruck.bed[1]; ctx.beginPath(); ctx.arc(0, 0, unit * 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-unit * 0.18, 0); ctx.lineTo(unit * 0.18, 0); ctx.moveTo(0, -unit * 0.18); ctx.lineTo(0, unit * 0.18); ctx.stroke();
+        ctx.restore();
       });
       ctx.restore();
 
-      // 4. SARI HİDROLİK PALETLİ KEPÇE (ORTADA)
+      // 4. SARI HİDROLİK PALETLİ KEPÇE
       ctx.save();
-      // Gölge
-      ctx.fillStyle = 'rgba(40,20,0,0.34)';
+      ctx.fillStyle = 'rgba(20,20,20,0.32)';
       ctx.beginPath(); ctx.ellipse(excX, excY + 2, unit * 1.25, unit * 0.16, 0, 0, Math.PI * 2); ctx.fill();
-
-      // Paletler & Dönen Makaralar
       ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
       roundRect(excX - unit * 1.05, excY - unit * 0.52, unit * 2.1, unit * 0.52, unit * 0.26); ctx.fill(); ctx.stroke();
       for (let i = -0.78; i <= 0.8; i += 0.39) {
         ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(excX + unit * i, excY - unit * 0.26, unit * 0.16, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.arc(excX + unit * i, excY - unit * 0.26, unit * 0.07, 0, Math.PI * 2); ctx.fill();
       }
-
-      // Üst Gövde & Operatör Kabini
       const eBodyG = ctx.createLinearGradient(0, excY - unit * 1.75, 0, excY - unit * 0.5);
       eBodyG.addColorStop(0, '#fef08a'); eBodyG.addColorStop(0.35, '#facc15'); eBodyG.addColorStop(1, '#ca8a04');
       ctx.fillStyle = eBodyG; ctx.strokeStyle = '#713f12'; ctx.lineWidth = 3;
       roundRect(excX - unit * 0.88, excY - unit * 1.15, unit * 1.76, unit * 0.64, 14); ctx.fill(); ctx.stroke();
-      // Kabin
       roundRect(excX - unit * 0.45, excY - unit * 1.92, unit * 1.02, unit * 0.88, 14); ctx.fill(); ctx.stroke();
       const eWinG = ctx.createLinearGradient(excX - unit * 0.35, excY - unit * 1.82, excX + unit * 0.45, excY - unit * 1.18);
       eWinG.addColorStop(0, '#e0f2fe'); eWinG.addColorStop(1, '#0284c7');
       ctx.fillStyle = eWinG; roundRect(excX - unit * 0.34, excY - unit * 1.8, unit * 0.8, unit * 0.6, 10); ctx.fill();
-      // Yanıp sönen sarı tepe lambası
       const blink = Math.sin(elapsed * 9) > 0;
       ctx.fillStyle = blink ? '#fef08a' : '#f59e0b';
       ctx.beginPath(); ctx.arc(excX + unit * 0.05, excY - unit * 2.02, unit * 0.12, 0, Math.PI * 2); ctx.fill();
-      if (blink) {
-        ctx.fillStyle = 'rgba(254,240,138,0.45)';
-        ctx.beginPath(); ctx.arc(excX + unit * 0.05, excY - unit * 2.02, unit * 0.26, 0, Math.PI * 2); ctx.fill();
-      }
       ctx.restore();
 
-      // 5. EKLEMLİ HİDROLİK KEPÇE KOLU + KROM PİSTONLAR + DİŞLİ KOVA!
-      // Alt Ana Kol Hidrolik Pistonu
-      const boomMidX = shoulderX + (elbowX - shoulderX) * 0.48;
-      const boomMidY = shoulderY + (elbowY - shoulderY) * 0.48;
+      // 5. HİDROLİK KOL & DİŞLİ ÇELİK KOVA
+      const boomMidX = shoulderX + (elbowX - shoulderX) * 0.48, boomMidY = shoulderY + (elbowY - shoulderY) * 0.48;
       drawHydraulic(excX, excY - unit * 0.72, boomMidX, boomMidY + 8, unit * 0.14);
-
-      // Ana Kol (Boom)
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#713f12'; ctx.lineWidth = unit * 0.36;
-      ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(elbowX, elbowY); ctx.stroke();
-      ctx.strokeStyle = '#facc15'; ctx.lineWidth = unit * 0.28;
-      ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(elbowX, elbowY); ctx.stroke();
-
-      // Üst Kol Hidrolik Pistonu
-      const stickMidX = elbowX + (curX - elbowX) * 0.34;
-      const stickMidY = elbowY + (curY - elbowY) * 0.34;
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.strokeStyle = '#713f12'; ctx.lineWidth = unit * 0.36; ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(elbowX, elbowY); ctx.stroke();
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = unit * 0.28; ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(elbowX, elbowY); ctx.stroke();
+      const stickMidX = elbowX + (curX - elbowX) * 0.34, stickMidY = elbowY + (curY - elbowY) * 0.34;
       drawHydraulic(boomMidX, boomMidY - 12, stickMidX, stickMidY - 10, unit * 0.12);
-
-      // Ön Kol (Dipper Stick)
-      ctx.strokeStyle = '#713f12'; ctx.lineWidth = unit * 0.28;
-      ctx.beginPath(); ctx.moveTo(elbowX, elbowY); ctx.lineTo(curX, curY); ctx.stroke();
-      ctx.strokeStyle = '#fde047'; ctx.lineWidth = unit * 0.2;
-      ctx.beginPath(); ctx.moveTo(elbowX, elbowY); ctx.lineTo(curX, curY); ctx.stroke();
-
-      // Çelik Eklem Pimleri
+      ctx.strokeStyle = '#713f12'; ctx.lineWidth = unit * 0.28; ctx.beginPath(); ctx.moveTo(elbowX, elbowY); ctx.lineTo(curX, curY); ctx.stroke();
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = unit * 0.2; ctx.beginPath(); ctx.moveTo(elbowX, elbowY); ctx.lineTo(curX, curY); ctx.stroke();
       [[shoulderX, shoulderY], [elbowX, elbowY], [curX, curY]].forEach(([px, py]) => {
         ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(px, py, unit * 0.14, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(px, py, unit * 0.07, 0, Math.PI * 2); ctx.fill();
       });
       ctx.restore();
 
-      // Dişli Çelik Kova (Bucket) + İçindeki Altın Kum Dolgusu
-      ctx.save();
-      ctx.translate(curX, curY);
-      ctx.rotate(bucketAngle);
+      ctx.save(); ctx.translate(curX, curY); ctx.rotate(bucketAngle);
       const bS = unit * 0.52;
-      // Kovadaki kum
       if (bucketFill > 0.04) {
-        ctx.fillStyle = '#facc15';
-        ctx.beginPath();
-        ctx.arc(bS * 0.35, bS * 0.42, bS * (0.35 + bucketFill * 0.38), 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = sc.pile[1];
+        ctx.beginPath(); ctx.arc(bS * 0.35, bS * 0.42, bS * (0.35 + bucketFill * 0.38), 0, Math.PI * 2); ctx.fill();
       }
-      // Çelik kova profili
       ctx.fillStyle = '#334155'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(-bS * 0.25, -bS * 0.1);
-      ctx.quadraticCurveTo(-bS * 0.45, bS * 0.95, bS * 0.45, bS * 1.05);
-      ctx.lineTo(bS * 1.05, bS * 0.72);
-      ctx.lineTo(bS * 0.28, bS * 0.45);
-      ctx.lineTo(bS * 0.22, -bS * 0.1);
+      ctx.moveTo(-bS * 0.25, -bS * 0.1); ctx.quadraticCurveTo(-bS * 0.45, bS * 0.95, bS * 0.45, bS * 1.05);
+      ctx.lineTo(bS * 1.05, bS * 0.72); ctx.lineTo(bS * 0.28, bS * 0.45); ctx.lineTo(bS * 0.22, -bS * 0.1);
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      // Parlak çelik kazı dişleri
       ctx.fillStyle = '#e2e8f0';
       ctx.beginPath(); ctx.moveTo(bS * 0.95, bS * 0.78); ctx.lineTo(bS * 1.28, bS * 0.66); ctx.lineTo(bS * 1.02, bS * 0.62); ctx.closePath(); ctx.fill();
       ctx.restore();
 
-      // 6. Dökülen Kum Parçacıkları, Toz Bulutları & Kutlama Yıldızları
+      // 6. Kış Senaryosunda Kar Yağışı + Parçacıklar & Yıldızlar
+      if (sc.isSnow) {
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        snowflakes.forEach((f) => {
+          f.y += f.v * dt; f.x += Math.sin(elapsed * 1.6 + f.sw) * 18 * dt;
+          if (f.y > groundY) { f.y = -8; f.x = Math.random() * W; }
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+        });
+      }
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i]; p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
         if (p.y > groundY) { p.y = groundY; p.vy *= -0.25; p.vx *= 0.6; }
         if (p.life <= 0) { particles.splice(i, 1); continue; }
-        ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = p.col;
+        if (p.isRock) ctx.fillRect(p.x - p.r * 0.7, p.y - p.r * 0.7, p.r * 1.4, p.r * 1.4);
+        else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
       }
       for (let i = dust.length - 1; i >= 0; i--) {
         const dP = dust[i]; dP.x += dP.vx * dt; dP.y += dP.vy * dt; dP.r += 14 * dt; dP.life -= dt;
         if (dP.life <= 0) { dust.splice(i, 1); continue; }
-        ctx.fillStyle = 'rgba(254,240,138,' + (dP.life * 0.55) + ')';
+        ctx.fillStyle = sc.dustCol + (dP.life * 0.55) + ')';
         ctx.beginPath(); ctx.arc(dP.x, dP.y, dP.r, 0, Math.PI * 2); ctx.fill();
       }
       for (let i = stars.length - 1; i >= 0; i--) {
@@ -645,7 +708,6 @@
         ctx.closePath(); ctx.fill(); ctx.restore();
       }
 
-      // Parmak hedef göstergesi (sürüklerken yumuşak rehber halka)
       if (dragging) {
         ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(curX, curY, 22, 0, Math.PI * 2); ctx.stroke();
