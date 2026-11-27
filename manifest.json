@@ -1,0 +1,19 @@
+{
+  "name": "Royan'ın 3D Araba Macerası",
+  "short_name": "Royan Araba",
+  "description": "Royan için 3D araba, dağlar, nehir, deniz ve çiftlik köyü macerası",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1e88e5",
+  "theme_color": "#1e88e5",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
