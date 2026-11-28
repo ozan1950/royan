@@ -1,4 +1,4 @@
-const CACHE_NAME = 'royan-oyun-alani-v32';
+const CACHE_NAME = 'royan-oyun-alani-v33';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -12,7 +12,6 @@ const CORE_ASSETS = [
   './oyunlar/boyama.html',
   './oyunlar/tren.html',
   './oyunlar/bateri.html',
-  './oyunlar/balon.html',
   './vendor/three.min.js',
   './oyunlar/audio/duck.mp3',
   './oyunlar/audio/elephant.mp3',
