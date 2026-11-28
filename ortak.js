@@ -108,6 +108,20 @@
     return total;
   }
 
+  // Grafik kalitesi: 0 düşük, 1 orta, 2 yüksek
+  var QICON = ['🐢', '🚗', '🚀'];
+  function getQuality() {
+    var v = null;
+    try { v = localStorage.getItem('royan_kalite'); } catch (e) {}
+    if (v === '0' || v === '1' || v === '2') return +v;
+    return (window.matchMedia && window.matchMedia('(pointer:coarse)').matches) ? 1 : 2;
+  }
+  function setQuality(q) { try { localStorage.setItem('royan_kalite', String(q)); } catch (e) {} }
+  function pixelRatio() {
+    var d = window.devicePixelRatio || 1, q = getQuality();
+    return q === 0 ? 1 : q === 1 ? Math.min(d, 1.5) : Math.min(d, 2.5);
+  }
+
   // Yüzen düğmeler
   var muteBtn = null, fsBtn = null;
   function makeBtn(label, aria, fn) {
@@ -145,11 +159,20 @@
       });
       wrap.appendChild(fsBtn);
     }
+    if (window.THREE) {
+      var qBtn = makeBtn('', 'Grafik kalitesi', function () {
+        setQuality((getQuality() + 1) % 3);
+        qBtn.textContent = QICON[getQuality()];
+        window.dispatchEvent(new Event('resize'));
+      });
+      qBtn.textContent = QICON[getQuality()];
+      wrap.appendChild(qBtn);
+    }
     if (wrap.children.length) document.body.appendChild(wrap);
     applyMute();
   }
 
   if (document.body) buildUI(); else document.addEventListener('DOMContentLoaded', buildUI);
 
-  window.Ortak = { star: star, stars: getStars, isMuted: function () { return muted; }, setMuted: setMuted };
+  window.Ortak = { pixelRatio: pixelRatio, star: star, stars: getStars, isMuted: function () { return muted; }, setMuted: setMuted };
 })();

@@ -1476,7 +1476,7 @@
       alpha: false
     });
     // Tam Keskin Retina HD Çözünürlük (2.5x'e kadar + antialias + keskin kontrast!)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    renderer.setPixelRatio(window.Ortak ? Ortak.pixelRatio() : Math.min(window.devicePixelRatio || 1, 2.5));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.NoToneMapping;
@@ -4271,7 +4271,7 @@
     function handleResize() {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+      renderer.setPixelRatio(window.Ortak ? Ortak.pixelRatio() : Math.min(window.devicePixelRatio || 1, 2.5));
       renderer.setSize(window.innerWidth, window.innerHeight, false);
     }
     window.addEventListener('resize', handleResize);

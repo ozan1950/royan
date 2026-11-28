@@ -93,7 +93,7 @@
     const canvas = document.getElementById('c');
     const infoEl = document.getElementById('info');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    renderer.setPixelRatio(window.Ortak ? Ortak.pixelRatio() : Math.min(window.devicePixelRatio || 1, 2.5));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.outputEncoding = THREE.sRGBEncoding;
 
@@ -377,7 +377,7 @@
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+      renderer.setPixelRatio(window.Ortak ? Ortak.pixelRatio() : Math.min(window.devicePixelRatio || 1, 2.5));
       renderer.setSize(window.innerWidth, window.innerHeight, false);
     });
 
