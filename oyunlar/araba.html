@@ -816,11 +816,11 @@
         osc2.frequency.value = 96;
         osc3.frequency.value = 24;
 
-        g2.gain.value = 0.42;
-        g3.gain.value = 0.22;
+        g2.gain.value = 0.7;
+        g3.gain.value = 0.35;
 
         filter.type = 'lowpass';
-        filter.frequency.value = 180;
+        filter.frequency.value = 320;
         filter.Q.value = 2.0;
 
         gain.gain.value = 0.0;
@@ -845,7 +845,7 @@
       setMuted(m) {
         this.muted = m;
         if (this.engineGain && this.ctx) {
-          this.engineGain.gain.setTargetAtTime(m ? 0 : 0.025, this.ctx.currentTime, 0.05);
+          this.engineGain.gain.setTargetAtTime(m ? 0 : 0.09, this.ctx.currentTime, 0.05);
         }
       },
 
@@ -857,7 +857,7 @@
           return;
         }
         // Taşıt türüne göre motor tınısı (dizel kamyon, spor V8, kıvrak motor, binek)
-        let baseMin = 42, baseSpan = 88, filterMin = 150, filterSpan = 420;
+        let baseMin = 42, baseSpan = 88, filterMin = 260, filterSpan = 520;
         if (engineProfile === 'diesel') {
           baseMin = 30; baseSpan = 52; filterMin = 115; filterSpan = 260;
         } else if (engineProfile === 'sport') {
@@ -868,7 +868,7 @@
 
         const idleFlutter = Math.sin(now * 28) * 1.4;
         const baseFreq = baseMin + rpmNorm * baseSpan + (isTurbo ? 28 : 0) + idleFlutter;
-        const vol = 0.022 + Math.min(1, speedAbs / 24) * 0.042 + (isTurbo ? 0.015 : 0);
+        const vol = 0.09 + Math.min(1, speedAbs / 24) * 0.16 + (isTurbo ? 0.05 : 0);
 
         this.osc1.frequency.setTargetAtTime(baseFreq, now, 0.05);
         this.osc2.frequency.setTargetAtTime(baseFreq * 1.99, now, 0.05);
