@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#d97706" />
   <title>Büyük Parçalı Eşleştirme - Royan</title>
+  <script src="../ortak.js"></script>
   <link rel="icon" type="image/svg+xml" href="../icon.svg" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
@@ -53,13 +54,14 @@
     let W = 0, H = 0, DPR = 1;
 
     const SETS = [
-      { title: '🚗 Araçlar', items: [{ e: '🚒', col: '#ff4d4f' }, { e: '🚓', col: '#2563eb' }, { e: '🚜', col: '#37b24d' }, { e: '🚌', col: '#fab005' }] },
-      { title: '🐾 Hayvanlar', items: [{ e: '🐄', col: '#4dabf7' }, { e: '🐎', col: '#f76707' }, { e: '🐑', col: '#51cf66' }, { e: '🦁', col: '#ffd43b' }] },
-      { title: '🍎 Meyveler', items: [{ e: '🍎', col: '#ff595e' }, { e: '🍌', col: '#ffd43b' }, { e: '🍇', col: '#9b5de5' }, { e: '🍉', col: '#40c057' }] },
-      { title: '⭐ Gökyüzü', items: [{ e: '☀️', col: '#ffca3a' }, { e: '🌙', col: '#4c6ef5' }, { e: '🌈', col: '#ff70a6' }, { e: '🚀', col: '#20c997' }] }
+      { title: '🚗 Araçlar', items: [{ e: '🚒', col: '#ff4d4f' }, { e: '🚓', col: '#2563eb' }, { e: '🚜', col: '#37b24d' }, { e: '🚌', col: '#fab005' }, { e: '🚑', col: '#e03131' }, { e: '🚂', col: '#7048e8' }] },
+      { title: '🐾 Hayvanlar', items: [{ e: '🐄', col: '#4dabf7' }, { e: '🐎', col: '#f76707' }, { e: '🐑', col: '#51cf66' }, { e: '🦁', col: '#ffd43b' }, { e: '🐘', col: '#868e96' }, { e: '🐒', col: '#c2410c' }] },
+      { title: '🍎 Meyveler', items: [{ e: '🍎', col: '#ff595e' }, { e: '🍌', col: '#ffd43b' }, { e: '🍇', col: '#9b5de5' }, { e: '🍉', col: '#40c057' }, { e: '🍓', col: '#f03e3e' }, { e: '🍊', col: '#fd7e14' }] },
+      { title: '⭐ Gökyüzü', items: [{ e: '☀️', col: '#ffca3a' }, { e: '🌙', col: '#4c6ef5' }, { e: '🌈', col: '#ff70a6' }, { e: '🚀', col: '#20c997' }, { e: '⭐', col: '#fcc419' }, { e: '☁️', col: '#74c0fc' }] }
     ];
 
     let setIdx = 0;
+    let round = 0;
     let slots = [], pieces = [], confetti = [];
     let dragging = null, dragOffX = 0, dragOffY = 0;
 
@@ -93,19 +95,23 @@
       });
     }
 
+    function pieceCount(set) {
+      return Math.min(set.items.length, 3 + (round % 4), W > H ? 6 : 5);
+    }
+
     function layoutBoard() {
       const set = SETS[setIdx];
-      document.getElementById('level-title').textContent = set.title;
+      document.getElementById('level-title').textContent = set.title + ' • ' + pieceCount(set) + ' parça';
       const isLand = W > H;
-      const r = Math.min(isLand ? H * 0.15 : W * 0.145, 74);
-      const n = set.items.length;
+      const n = pieceCount(set);
+      const r = Math.min(isLand ? H * 0.15 : W * 0.145, 74, (W - 48) / (2.1 * (n - 1) + 2));
       const topY = isLand ? H * 0.34 : H * 0.33;
       const botY = isLand ? H * 0.74 : H * 0.73;
       const margin = Math.max(r + 24, W * 0.12);
       const span = Math.max(10, W - margin * 2);
 
       // Karışık sıra
-      const order = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+      const order = Array.from({ length: n }, (_, i) => i).sort(() => Math.random() - 0.5);
       slots = []; pieces = [];
       for (let i = 0; i < n; i++) {
         const sx = margin + (span / (n - 1)) * i;
@@ -178,7 +184,8 @@
         if (slots.every((s) => s.filled)) {
           playVictory();
           spawnBurst(W * 0.5, H * 0.4, 48);
-          setTimeout(() => { setIdx = (setIdx + 1) % SETS.length; layoutBoard(); }, 1800);
+          if (window.Ortak) Ortak.star(1);
+          setTimeout(() => { setIdx = (setIdx + 1) % SETS.length; round++; layoutBoard(); }, 1800);
         }
       } else {
         playWoodClick(220);

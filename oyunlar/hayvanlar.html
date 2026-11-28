@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#2f9e44" />
   <title>Gerçek Hayvanlar & Sesleri - Royan</title>
+  <script src="../ortak.js"></script>
   <link rel="icon" type="image/svg+xml" href="../icon.svg" />
   <style>
     * { touch-action: manipulation; box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
@@ -287,6 +288,7 @@
           if (quizMode && quizTarget) {
             if (a.id === quizTarget.id) {
               playWin();
+              if (window.Ortak) Ortak.star(1);
               banner.textContent = '🎉 Aferin Royan! ' + a.name + '!';
               openSpotlight(idx);
               setTimeout(() => { spotlight.classList.remove('open'); if (quizMode) nextQuiz(); }, 2000);

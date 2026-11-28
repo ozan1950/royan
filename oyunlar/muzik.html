@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#5f3dc4" />
   <title>Renkli Ksilofon & Piyano - Royan</title>
+  <script src="../ortak.js"></script>
   <link rel="icon" type="image/svg+xml" href="../icon.svg" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
@@ -51,6 +52,15 @@
       box-shadow: 0 12px 0 rgba(0,0,0,0.32), 0 16px 28px rgba(0,0,0,0.4), inset 0 6px 12px rgba(255,255,255,0.45);
       transition: transform 0.07s ease, filter 0.07s ease, box-shadow 0.07s ease;
     }
+    .tools { display: flex; justify-content: center; gap: 10px; padding: 6px 8px 0; flex-wrap: wrap; }
+    .tool-btn {
+      border: 4px solid #fff; border-radius: 999px; padding: 8px 16px; font-size: 16px; font-weight: 900;
+      color: #1f2937; background: linear-gradient(180deg, #fff, #ced4da); cursor: pointer;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.3); touch-action: manipulation;
+    }
+    .tool-btn.on { background: linear-gradient(180deg, #ff8787, #e03131); color: #fff; }
+    .key.hint { animation: hintPulse 0.8s ease-in-out infinite; z-index: 2; }
+    @keyframes hintPulse { 0%,100% { box-shadow: 0 12px 0 rgba(0,0,0,0.32), 0 0 0 0 rgba(255,255,255,0.0); } 50% { box-shadow: 0 12px 0 rgba(0,0,0,0.32), 0 0 36px 10px rgba(255,255,255,0.95); } }
     .key.hit {
       transform: translateY(8px) scale(0.97);
       filter: brightness(1.22);
@@ -74,6 +84,11 @@
       <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
       <div class="title">🎵 Royan'ın Müzik Bahçesi</div>
       <button class="btn inst-btn" id="btn-inst" type="button">🎹 Ksilofon</button>
+    </div>
+    <div class="tools">
+      <button class="tool-btn" id="btn-rec" type="button">🔴 Kaydet</button>
+      <button class="tool-btn" id="btn-play" type="button">▶️ Dinle</button>
+      <button class="tool-btn" id="btn-song" type="button">🎶 Şarkı</button>
     </div>
     <div class="keys-wrap" id="keys"></div>
   </div>
@@ -163,7 +178,66 @@
     }
 
     const keysEl = document.getElementById('keys');
-    NOTES.forEach((n) => {
+    const keyEls = [];
+    let recording = false, recStart = 0, recorded = [], playTimers = [];
+    // Parlak Yıldız: DO DO SOL SOL LA LA SOL, FA FA Mİ Mİ RE RE DO
+    const SONG = [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0];
+    let songPos = -1;
+    const recBtn = document.getElementById('btn-rec');
+    const playBtn = document.getElementById('btn-play');
+    const songBtn = document.getElementById('btn-song');
+
+    function showHint() {
+      keyEls.forEach((k) => k.classList.remove('hint'));
+      if (songPos >= 0 && songPos < SONG.length) keyEls[SONG[songPos]].classList.add('hint');
+    }
+    function trigger(i) {
+      const n = NOTES[i], k = keyEls[i];
+      playAcousticNote(n.freq);
+      k.classList.add('hit');
+      setTimeout(() => k.classList.remove('hit'), 150);
+      const r = k.getBoundingClientRect();
+      emitNoteFX(r.left + r.width * 0.5, r.top + r.height * 0.35, n.hex);
+    }
+    function onKeyPress(i) {
+      if (recording) recorded.push({ i, t: performance.now() - recStart });
+      trigger(i);
+      if (songPos >= 0 && i === SONG[songPos]) {
+        songPos++;
+        if (songPos >= SONG.length) {
+          songPos = -1; songBtn.classList.remove('on');
+          if (window.Ortak) Ortak.star(1);
+        }
+        showHint();
+      }
+    }
+    function stopPlayback() { playTimers.forEach(clearTimeout); playTimers = []; playBtn.textContent = '▶️ Dinle'; }
+
+    recBtn.addEventListener('click', () => {
+      stopPlayback();
+      if (!recording) {
+        recording = true; recorded = []; recStart = performance.now();
+        recBtn.classList.add('on'); recBtn.textContent = '⏹️ Durdur';
+      } else {
+        recording = false; recBtn.classList.remove('on'); recBtn.textContent = '🔴 Kaydet';
+      }
+    });
+    playBtn.addEventListener('click', () => {
+      if (playTimers.length) { stopPlayback(); return; }
+      if (recording) recBtn.click();
+      if (!recorded.length) return;
+      playBtn.textContent = '⏹️ Durdur';
+      recorded.forEach((ev) => playTimers.push(setTimeout(() => trigger(ev.i), ev.t)));
+      const end = recorded[recorded.length - 1].t + 900;
+      playTimers.push(setTimeout(stopPlayback, end));
+    });
+    songBtn.addEventListener('click', () => {
+      if (songPos >= 0) { songPos = -1; songBtn.classList.remove('on'); }
+      else { songPos = 0; songBtn.classList.add('on'); }
+      showHint();
+    });
+
+    NOTES.forEach((n, idx) => {
       const k = document.createElement('div');
       k.className = 'key';
       k.style.background = n.col;
@@ -171,12 +245,9 @@
       k.innerHTML = `<div class="screw"></div><div class="note-lbl">${n.lbl}</div><div class="screw"></div>`;
       k.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        playAcousticNote(n.freq);
-        k.classList.add('hit');
-        setTimeout(() => k.classList.remove('hit'), 150);
-        const r = k.getBoundingClientRect();
-        emitNoteFX(r.left + r.width * 0.5, r.top + r.height * 0.35, n.hex);
+        onKeyPress(idx);
       }, { passive: false });
+      keyEls.push(k);
       keysEl.appendChild(k);
     });
 

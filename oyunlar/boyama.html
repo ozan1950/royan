@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#ff6b6b" />
   <title>Sihirli Parmak Boyama - Royan</title>
+  <script src="../ortak.js"></script>
   <link rel="icon" type="image/svg+xml" href="../icon.svg" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
@@ -25,6 +26,11 @@
     .btn:active { transform: scale(0.88); }
     .home-btn { background: linear-gradient(180deg, #ff922b, #f76707); }
     .clear-btn { background: linear-gradient(180deg, #ff6b6b, #e03131); }
+    .undo-btn { background: linear-gradient(180deg, #74c0fc, #1971c2); }
+    .save-btn { background: linear-gradient(180deg, #69db7c, #2f9e44); }
+    .size-btn { background: linear-gradient(180deg, #ffe066, #f08c00); font-size: 18px; font-weight: 900; color: #1f2937; }
+    .right-group { display: flex; gap: 8px; }
+    .btn[disabled] { opacity: 0.45; }
     .palette-bar {
       position: fixed; bottom: max(12px, env(safe-area-inset-bottom, 12px)); left: 50%; transform: translateX(-50%);
       z-index: 20; display: flex; gap: 8px; padding: 8px 12px;
@@ -44,7 +50,12 @@
   <canvas id="c"></canvas>
   <div class="top-bar">
     <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
-    <button class="btn clear-btn" id="btn-clear" aria-label="Temizle">🧹</button>
+    <div class="right-group">
+      <button class="btn undo-btn" id="btn-undo" aria-label="Geri al" disabled>↩️</button>
+      <button class="btn size-btn" id="btn-size" aria-label="Fırça kalınlığı">●</button>
+      <button class="btn save-btn" id="btn-save" aria-label="Resmi kaydet">💾</button>
+      <button class="btn clear-btn" id="btn-clear" aria-label="Temizle">🧹</button>
+    </div>
   </div>
   <div class="palette-bar" id="palette"></div>
 
@@ -83,12 +94,55 @@
       { type: 'color', color: '#40c057', bg: '#40c057' },
       { type: 'color', color: '#fab005', bg: '#fab005' },
       { type: 'color', color: '#9c36b5', bg: '#9c36b5' },
+      { type: 'eraser', label: '🩹', bg: '#e9ecef' },
       { type: 'stamp', emoji: '⭐', bg: '#ffe066' },
       { type: 'stamp', emoji: '🏎️', bg: '#ff8787' },
       { type: 'stamp', emoji: '🐄', bg: '#74c0fc' }
     ];
 
     let activeTool = TOOLS[0];
+    const SIZES = [{ w: 14, label: '•' }, { w: 26, label: '●' }, { w: 44, label: '⬤' }];
+    let sizeIdx = 1;
+    const undoStack = [];
+    const undoBtn = document.getElementById('btn-undo');
+    function pushUndo() {
+      const c = document.createElement('canvas');
+      c.width = canvas.width; c.height = canvas.height;
+      c.getContext('2d').drawImage(canvas, 0, 0);
+      undoStack.push(c);
+      if (undoStack.length > 15) undoStack.shift();
+      undoBtn.disabled = false;
+    }
+    function undo() {
+      const c = undoStack.pop();
+      if (!c) return;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(c, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+      undoBtn.disabled = undoStack.length === 0;
+    }
+    undoBtn.addEventListener('click', undo);
+    document.getElementById('btn-size').addEventListener('click', (e) => {
+      sizeIdx = (sizeIdx + 1) % SIZES.length;
+      e.currentTarget.textContent = SIZES[sizeIdx].label;
+    });
+    document.getElementById('btn-save').addEventListener('click', () => {
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const file = new File([blob], 'royan-resim.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: 'Royan resmi' }).catch(() => {});
+        } else {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = 'royan-resim.png';
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        }
+        if (window.Ortak) Ortak.star(1);
+      }, 'image/png');
+    });
     let hue = 0, audioCtx = null, lastNoteT = 0;
 
     function playBrushNote(yNorm) {
@@ -122,6 +176,11 @@
     });
 
     const pointers = new Map();
+    function toolColor(first) {
+      if (activeTool.type === 'eraser') return '#fffdf7';
+      if (activeTool.type === 'rainbow') return `hsl(${hue}, 92%, ${first ? 56 : 55}%)`;
+      return activeTool.color;
+    }
     function drawStamp(x, y, emoji) {
       ctx.save();
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -134,14 +193,15 @@
 
     canvas.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      pushUndo();
       if (activeTool.type === 'stamp') {
         drawStamp(e.clientX, e.clientY, activeTool.emoji);
         return;
       }
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       ctx.beginPath();
-      ctx.fillStyle = activeTool.type === 'rainbow' ? `hsl(${hue}, 92%, 56%)` : activeTool.color;
-      ctx.arc(e.clientX, e.clientY, 13, 0, Math.PI * 2);
+      ctx.fillStyle = toolColor(true);
+      ctx.arc(e.clientX, e.clientY, SIZES[sizeIdx].w / 2, 0, Math.PI * 2);
       ctx.fill();
       playBrushNote(e.clientY / H);
     }, { passive: false });
@@ -151,11 +211,12 @@
       if (!prev) return;
       e.preventDefault();
       hue = (hue + 4) % 360;
-      const col = activeTool.type === 'rainbow' ? `hsl(${hue}, 92%, 55%)` : activeTool.color;
+      const col = toolColor(false);
+      const glow = activeTool.type !== 'eraser';
       ctx.save();
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 26;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = SIZES[sizeIdx].w;
       ctx.strokeStyle = col;
-      ctx.shadowColor = col; ctx.shadowBlur = activeTool.type === 'rainbow' ? 14 : 4;
+      ctx.shadowColor = col; ctx.shadowBlur = !glow ? 0 : (activeTool.type === 'rainbow' ? 14 : 4);
       ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(e.clientX, e.clientY); ctx.stroke();
       ctx.restore();
       prev.x = e.clientX; prev.y = e.clientY;
@@ -167,6 +228,7 @@
     canvas.addEventListener('pointercancel', endPtr);
 
     document.getElementById('btn-clear').addEventListener('click', () => {
+      pushUndo();
       fillPaper();
       playBrushNote(0.2);
     });

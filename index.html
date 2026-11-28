@@ -340,7 +340,8 @@
         <h1>ROYAN'IN OYUN ALANI</h1>
         <p>İstediğin oyuna dokun ve başla! 🎮</p>
       </div>
-      <button id="install-btn" type="button">📲 Telefona Uygulama Olarak Yükle</button>
+      <div id="star-total" style="display:none;background:#ffd43b;color:#1f2937;font-weight:900;font-size:16px;padding:6px 16px;border-radius:999px;border:3px solid #fff;box-shadow:0 6px 14px rgba(0,0,0,.2)"></div>
+    <button id="install-btn" type="button">📲 Telefona Uygulama Olarak Yükle</button>
       <div id="install-tip"></div>
     </header>
 
@@ -535,6 +536,14 @@
     let deferredPrompt = null;
     const installBtn = document.getElementById('install-btn');
     const installTip = document.getElementById('install-tip');
+    try {
+      const stars = parseInt(localStorage.getItem('royan_yildiz') || '0', 10) || 0;
+      if (stars > 0) {
+        const el = document.getElementById('star-total');
+        el.textContent = '⭐ ' + stars + ' yıldız topladın!';
+        el.style.display = 'block';
+      }
+    } catch (e) {}
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     if (isStandalone && installBtn) installBtn.style.display = 'none';
 

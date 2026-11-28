@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0ea5e9" />
   <title>Araba Yıkama Atölyesi - Royan</title>
+  <script src="../ortak.js"></script>
   <link rel="icon" type="image/svg+xml" href="../icon.svg" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
@@ -421,6 +422,7 @@
         progEl.style.width = '100%';
         infoEl.textContent = '🎉 ' + VEHICLES[vehIdx].name + ' PIRIL PIRIL!';
         playWinFanfare();
+        if (window.Ortak) Ortak.star(1);
         for (let i = 0; i < 36; i++) {
           sparkles.push({
             x: carRect.x + Math.random() * carRect.w,
