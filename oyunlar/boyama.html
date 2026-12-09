@@ -18,7 +18,7 @@
       pointer-events: none;
     }
     .btn {
-      pointer-events: auto; width: 52px; height: 52px; border-radius: 50%; border: 4px solid #fff;
+      pointer-events: auto; width: 60px; height: 60px; border-radius: 50%; border: 4px solid #fff;
       font-size: 25px; display: flex; align-items: center; justify-content: center;
       text-decoration: none; cursor: pointer; box-shadow: 0 6px 14px rgba(0,0,0,0.2);
       transition: transform 0.12s ease;
@@ -29,21 +29,44 @@
     .undo-btn { background: linear-gradient(180deg, #74c0fc, #1971c2); }
     .save-btn { background: linear-gradient(180deg, #69db7c, #2f9e44); }
     .size-btn { background: linear-gradient(180deg, #ffe066, #f08c00); font-size: 18px; font-weight: 900; color: #1f2937; }
-    .right-group { display: flex; gap: 8px; }
+    .more-btn { background: linear-gradient(180deg, #b197fc, #7950f2); color: #fff; font-weight: 900; }
+    .right-group { display: flex; gap: 8px; position: relative; }
+    .extra-tools {
+      position: absolute; right: 0; top: 68px; display: flex; gap: 8px;
+      padding: 8px; border-radius: 22px; background: rgba(255,255,255,0.95);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.2); pointer-events: auto;
+    }
+    .extra-tools[hidden] { display: none; }
     .btn[disabled] { opacity: 0.45; }
     .palette-bar {
       position: fixed; bottom: max(12px, env(safe-area-inset-bottom, 12px)); left: 50%; transform: translateX(-50%);
-      z-index: 20; display: flex; gap: 8px; padding: 8px 12px;
+      z-index: 20; display: flex; gap: 10px; padding: 12px;
       background: rgba(255,255,255,0.92); border: 4px solid #fff; border-radius: 999px;
       box-shadow: 0 10px 26px rgba(0,0,0,0.2); max-width: calc(100vw - 20px); overflow-x: auto; scrollbar-width: none;
+      touch-action: pan-x; overscroll-behavior-x: contain;
     }
     .palette-bar::-webkit-scrollbar { display: none; }
     .swatch {
-      flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; border: 4px solid #fff;
-      font-size: 22px; display: flex; align-items: center; justify-content: center;
-      cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.18); transition: transform 0.12s ease;
+      flex: 0 0 auto; width: 60px; height: 60px; border-radius: 50%; border: 4px solid #fff;
+      font-size: 28px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.18); transition: transform 0.12s ease; touch-action: pan-x;
     }
-    .swatch.active { transform: scale(1.2); box-shadow: 0 0 0 4px #ffd43b, 0 6px 14px rgba(0,0,0,0.25); }
+    .swatch.active { transform: scale(1.08); box-shadow: 0 0 0 4px #ffd43b, 0 6px 14px rgba(0,0,0,0.25); }
+    .clear-dialog {
+      position: fixed; inset: 0; margin: auto; width: min(340px, calc(100vw - 32px));
+      border: 5px solid #fff; border-radius: 28px; padding: 24px;
+      background: #fffdf7; color: #1f2937; text-align: center;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.3);
+    }
+    .clear-dialog::backdrop { background: rgba(0,0,0,0.55); }
+    .clear-dialog h2 { font-size: 22px; margin-bottom: 20px; }
+    .dialog-actions { display: flex; justify-content: center; gap: 12px; }
+    .dialog-actions button {
+      min-height: 60px; border: 3px solid #fff; border-radius: 18px; padding: 10px 18px;
+      color: #fff; font: 900 17px system-ui, sans-serif; cursor: pointer;
+    }
+    #clear-cancel { background: #1971c2; }
+    #clear-confirm { background: #e03131; }
   </style>
 </head>
 <body>
@@ -52,12 +75,22 @@
     <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
     <div class="right-group">
       <button class="btn undo-btn" id="btn-undo" aria-label="Geri al" disabled>↩️</button>
-      <button class="btn size-btn" id="btn-size" aria-label="Fırça kalınlığı">●</button>
-      <button class="btn save-btn" id="btn-save" aria-label="Resmi kaydet">💾</button>
       <button class="btn clear-btn" id="btn-clear" aria-label="Temizle">🧹</button>
+      <button class="btn more-btn" id="btn-more" type="button" aria-label="Diğer araçlar" aria-expanded="false" aria-controls="extra-tools">⋯</button>
+      <div class="extra-tools" id="extra-tools" hidden>
+        <button class="btn size-btn" id="btn-size" aria-label="Fırça kalınlığı">●</button>
+        <button class="btn save-btn" id="btn-save" aria-label="Resmi kaydet">💾</button>
+      </div>
     </div>
   </div>
-  <div class="palette-bar" id="palette"></div>
+  <div class="palette-bar" id="palette" aria-label="Renkler ve damgalar; daha fazlası için yatay kaydır"></div>
+  <dialog class="clear-dialog" id="clear-dialog" aria-labelledby="clear-title">
+    <h2 id="clear-title">Resmi temizleyelim mi?</h2>
+    <div class="dialog-actions">
+      <button id="clear-cancel" type="button">↩️ Vazgeç</button>
+      <button id="clear-confirm" type="button">🧹 Temizle</button>
+    </div>
+  </dialog>
 
   <script>
   (function () {
@@ -88,16 +121,16 @@
     window.addEventListener('resize', resize);
 
     const TOOLS = [
-      { type: 'rainbow', label: '🌈', bg: 'conic-gradient(#ff595e,#ffca3a,#8ac926,#1982c4,#9b5de5,#ff595e)' },
-      { type: 'color', color: '#ff3b3f', bg: '#ff3b3f' },
-      { type: 'color', color: '#228be6', bg: '#228be6' },
-      { type: 'color', color: '#40c057', bg: '#40c057' },
-      { type: 'color', color: '#fab005', bg: '#fab005' },
-      { type: 'color', color: '#9c36b5', bg: '#9c36b5' },
-      { type: 'eraser', label: '🩹', bg: '#e9ecef' },
-      { type: 'stamp', emoji: '⭐', bg: '#ffe066' },
-      { type: 'stamp', emoji: '🏎️', bg: '#ff8787' },
-      { type: 'stamp', emoji: '🐄', bg: '#74c0fc' }
+      { type: 'rainbow', label: '🌈', name: 'Gökkuşağı', bg: 'conic-gradient(#ff595e,#ffca3a,#8ac926,#1982c4,#9b5de5,#ff595e)' },
+      { type: 'color', name: 'Kırmızı', color: '#ff3b3f', bg: '#ff3b3f' },
+      { type: 'color', name: 'Mavi', color: '#228be6', bg: '#228be6' },
+      { type: 'color', name: 'Yeşil', color: '#40c057', bg: '#40c057' },
+      { type: 'color', name: 'Sarı', color: '#fab005', bg: '#fab005' },
+      { type: 'color', name: 'Mor', color: '#9c36b5', bg: '#9c36b5' },
+      { type: 'eraser', label: '🩹', name: 'Silgi', bg: '#e9ecef' },
+      { type: 'stamp', emoji: '⭐', name: 'Yıldız damgası', bg: '#ffe066' },
+      { type: 'stamp', emoji: '🏎️', name: 'Araba damgası', bg: '#ff8787' },
+      { type: 'stamp', emoji: '🐄', name: 'İnek damgası', bg: '#74c0fc' }
     ];
 
     let activeTool = TOOLS[0];
@@ -124,6 +157,12 @@
       undoBtn.disabled = undoStack.length === 0;
     }
     undoBtn.addEventListener('click', undo);
+    const moreBtn = document.getElementById('btn-more');
+    const extraTools = document.getElementById('extra-tools');
+    moreBtn.addEventListener('click', () => {
+      extraTools.hidden = !extraTools.hidden;
+      moreBtn.setAttribute('aria-expanded', String(!extraTools.hidden));
+    });
     document.getElementById('btn-size').addEventListener('click', (e) => {
       sizeIdx = (sizeIdx + 1) % SIZES.length;
       e.currentTarget.textContent = SIZES[sizeIdx].label;
@@ -166,11 +205,17 @@
     TOOLS.forEach((t, i) => {
       const b = document.createElement('button');
       b.className = 'swatch' + (i === 0 ? ' active' : '');
+      b.type = 'button';
+      b.setAttribute('aria-label', t.name);
+      b.setAttribute('aria-pressed', String(i === 0));
       b.style.background = t.bg;
       b.textContent = t.label || t.emoji || '';
       b.addEventListener('click', () => {
         activeTool = t;
-        pal.querySelectorAll('.swatch').forEach((s, j) => s.classList.toggle('active', j === i));
+        pal.querySelectorAll('.swatch').forEach((s, j) => {
+          s.classList.toggle('active', j === i);
+          s.setAttribute('aria-pressed', String(j === i));
+        });
       });
       pal.appendChild(b);
     });
@@ -227,7 +272,21 @@
     canvas.addEventListener('pointerup', endPtr);
     canvas.addEventListener('pointercancel', endPtr);
 
+    const clearDialog = document.getElementById('clear-dialog');
     document.getElementById('btn-clear').addEventListener('click', () => {
+      pointers.clear();
+      clearDialog.showModal();
+      document.getElementById('clear-cancel').focus();
+    });
+    clearDialog.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        clearDialog.close();
+      }
+    });
+    document.getElementById('clear-cancel').addEventListener('click', () => clearDialog.close());
+    document.getElementById('clear-confirm').addEventListener('click', () => {
+      clearDialog.close();
       pushUndo();
       fillPaper();
       playBrushNote(0.2);
