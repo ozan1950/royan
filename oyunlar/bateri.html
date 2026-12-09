@@ -17,7 +17,7 @@
     .hud {
       position: fixed; top: 0; left: 0; right: 0; z-index: 20;
       display: flex; justify-content: space-between; align-items: center;
-      padding: max(10px, env(safe-area-inset-top, 10px)) 14px;
+      gap: 8px; padding: max(10px, env(safe-area-inset-top, 10px)) 14px;
       pointer-events: none;
     }
     .btn {
@@ -37,6 +37,26 @@
     .title {
       color: #fff; font-size: clamp(16px, 4vw, 24px); font-weight: 900;
       text-shadow: 0 0 16px rgba(255, 212, 59, 0.55);
+      text-align: center; min-width: 0;
+    }
+    .tools-bar {
+      position: fixed; bottom: max(12px, env(safe-area-inset-bottom, 12px)); left: 50%;
+      transform: translateX(-50%); z-index: 20; display: flex; gap: 8px;
+    }
+    .extra-tools {
+      position: absolute; bottom: calc(100% + 10px); right: 0;
+      display: flex; gap: 8px;
+    }
+    .extra-tools[hidden] { display: none; }
+    @media (max-width: 500px), (max-height: 450px) {
+      .title { font-size: 15px; }
+      .beat-btn { padding: 0 12px; font-size: 13px; white-space: nowrap; }
+    }
+    @media (max-height: 450px) {
+      .hud { padding-top: max(6px, env(safe-area-inset-top, 6px)); }
+      .btn { height: 44px; }
+      .home-btn { width: 44px; }
+      .tools-bar { bottom: max(6px, env(safe-area-inset-bottom, 6px)); }
     }
   </style>
 </head>
@@ -47,9 +67,13 @@
     <div class="title">🥁 Royan'ın Bateri Stüdyosu</div>
     <button class="btn beat-btn" id="btn-beat" type="button">🎵 Ritim</button>
   </div>
-  <div id="rec-tools" style="position:fixed;right:12px;bottom:calc(max(12px, env(safe-area-inset-bottom, 12px)));z-index:20;display:flex;gap:8px">
-    <button class="btn beat-btn" id="btn-rec" type="button">🔴 Kaydet</button>
-    <button class="btn beat-btn" id="btn-play" type="button">▶️ Dinle</button>
+  <div class="tools-bar">
+    <button class="btn beat-btn" id="btn-set" type="button" aria-pressed="false">🥁 Tüm set</button>
+    <button class="btn beat-btn" id="btn-more" type="button" aria-expanded="false" aria-controls="rec-tools">⚙️ Diğer</button>
+    <div class="extra-tools" id="rec-tools" hidden>
+      <button class="btn beat-btn" id="btn-rec" type="button">🔴 Kaydet</button>
+      <button class="btn beat-btn" id="btn-play" type="button">▶️ Dinle</button>
+    </div>
   </div>
 
   <script>
@@ -57,19 +81,23 @@
     'use strict';
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d', { alpha: false });
-    let W = 0, H = 0, DPR = 1;
+    let W = 0, H = 0, DPR = 1, stageTop = 0, stageBottom = 0;
 
     // =========================================================================
     // STÜDYO KALİTESİNDE AKUSTİK BATERİ SES MOTORU (Sıfır Gecikme + Çoklu Dokunma!)
     // =========================================================================
     let audioCtx = null;
     let noiseBuffer = null;
+    let outputGain = null;
 
     function initAudio() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         audioCtx = new AC();
+        outputGain = audioCtx.createGain();
+        outputGain.gain.value = 0.3;
+        outputGain.connect(audioCtx.destination);
         const len = audioCtx.sampleRate * 1.5;
         noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
         const data = noiseBuffer.getChannelData(0);
@@ -93,14 +121,14 @@
         osc.frequency.exponentialRampToValueAtTime(34, now + 0.36);
         gain.gain.setValueAtTime(0.95, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.connect(gain); gain.connect(outputGain);
         osc.start(now); osc.stop(now + 0.44);
 
         const click = audioCtx.createOscillator(), cg = audioCtx.createGain();
         click.type = 'triangle'; click.frequency.setValueAtTime(920, now);
         click.frequency.exponentialRampToValueAtTime(140, now + 0.025);
         cg.gain.setValueAtTime(0.32, now); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
-        click.connect(cg); cg.connect(audioCtx.destination);
+        click.connect(cg); cg.connect(outputGain);
         click.start(now); click.stop(now + 0.035);
 
       } else if (id === 'snare') {
@@ -110,14 +138,14 @@
         osc.frequency.setValueAtTime(240, now);
         osc.frequency.exponentialRampToValueAtTime(135, now + 0.11);
         og.gain.setValueAtTime(0.55, now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-        osc.connect(og); og.connect(audioCtx.destination);
+        osc.connect(og); og.connect(outputGain);
         osc.start(now); osc.stop(now + 0.18);
 
         const src = audioCtx.createBufferSource(); src.buffer = noiseBuffer;
         const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
         const ng = audioCtx.createGain();
         ng.gain.setValueAtTime(0.62, now); ng.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-        src.connect(hp); hp.connect(ng); ng.connect(audioCtx.destination);
+        src.connect(hp); hp.connect(ng); ng.connect(outputGain);
         src.start(now); src.stop(now + 0.26);
 
       } else if (id === 'tom1' || id === 'tom2' || id === 'floor') {
@@ -129,13 +157,13 @@
         osc.frequency.setValueAtTime(fStart, now);
         osc.frequency.exponentialRampToValueAtTime(fEnd, now + 0.18);
         og.gain.setValueAtTime(0.75, now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-        osc.connect(og); og.connect(audioCtx.destination);
+        osc.connect(og); og.connect(outputGain);
         osc.start(now); osc.stop(now + 0.44);
 
         const slap = audioCtx.createBufferSource(); slap.buffer = noiseBuffer;
         const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fStart * 3.5; bp.Q.value = 1.5;
         const sg = audioCtx.createGain(); sg.gain.setValueAtTime(0.22, now); sg.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-        slap.connect(bp); bp.connect(sg); sg.connect(audioCtx.destination);
+        slap.connect(bp); bp.connect(sg); sg.connect(outputGain);
         slap.start(now); slap.stop(now + 0.06);
 
       } else if (id === 'hihat' || id === 'crash' || id === 'ride') {
@@ -149,7 +177,7 @@
         const hp = audioCtx.createBiquadFilter();
         hp.type = 'highpass';
         hp.frequency.value = id === 'hihat' ? 6800 : id === 'ride' ? 4200 : 3400;
-        hp.connect(master); master.connect(audioCtx.destination);
+        hp.connect(master); master.connect(outputGain);
 
         const src = audioCtx.createBufferSource(); src.buffer = noiseBuffer;
         src.connect(hp); src.start(now); src.stop(now + dur + 0.02);
@@ -179,23 +207,44 @@
 
     const hits = {};
     const ripples = [];
+    const simpleIds = ['hihat', 'tom1', 'snare', 'kick'];
+    const simpleDrums = simpleIds.map((id) => DRUMS.find((d) => d.id === id));
+    const setBtn = document.getElementById('btn-set');
+    let fullSet = false;
+    function setFullSet(full) {
+      fullSet = full;
+      setBtn.textContent = full ? '🥁 4 parça' : '🥁 Tüm set';
+      setBtn.setAttribute('aria-pressed', String(full));
+    }
+    setBtn.addEventListener('click', () => setFullSet(!fullSet));
     DRUMS.forEach((d) => { hits[d.id] = 0; });
 
     function getGeom(d) {
-      const base = Math.min(W, H * 1.35);
-      return { x: d.nx * W, y: d.ny * H, r: d.nr * base };
+      const left = Math.min(64, W * 0.17), width = W - left - 12;
+      const height = Math.max(1, stageBottom - stageTop);
+      if (!fullSet) {
+        const index = simpleIds.indexOf(d.id);
+        if (W > H * 1.2) {
+          return { x: left + width * (index + 0.5) / 4, y: stageTop + height / 2, r: Math.min(width * 0.11, height * 0.43) };
+        }
+        return { x: left + width * (index % 2 ? 0.75 : 0.25), y: stageTop + height * (index < 2 ? 0.25 : 0.75), r: Math.min(width * 0.22, height * 0.22) };
+      }
+      const base = Math.min(width, height * 1.35);
+      return { x: left + d.nx * width, y: stageTop + d.ny * height, r: d.nr * base };
     }
 
     function triggerDrum(d) {
       playDrumSound(d.id);
       hits[d.id] = 1.0;
       const g = getGeom(d);
-      ripples.push({ x: g.x, y: g.y, r: g.r * 0.25, maxR: g.r * 1.45, life: 0.42, col: d.kind === 'cymbal' ? '#ffe066' : '#74c0fc' });
+      ripples.push({ x: g.x, y: g.y, r: g.r * 0.5, maxR: g.r * 1.5, life: 0.65, col: d.kind === 'cymbal' ? '#ffe066' : '#74c0fc' });
     }
 
     function resize() {
       DPR = Math.min(window.devicePixelRatio || 1, 2.5);
       W = window.innerWidth; H = window.innerHeight;
+      stageTop = document.querySelector('.hud').getBoundingClientRect().bottom + 8;
+      stageBottom = document.querySelector('.tools-bar').getBoundingClientRect().top - 8;
       canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     }
@@ -204,14 +253,20 @@
     let recording = false, recStart = 0, recorded = [], playTimers = [];
     const recBtn = document.getElementById('btn-rec');
     const playBtn = document.getElementById('btn-play');
+    const moreBtn = document.getElementById('btn-more');
+    const recTools = document.getElementById('rec-tools');
+    moreBtn.addEventListener('click', () => {
+      recTools.hidden = !recTools.hidden;
+      moreBtn.setAttribute('aria-expanded', String(!recTools.hidden));
+    });
     function stopPlayback() { playTimers.forEach(clearTimeout); playTimers = []; playBtn.textContent = '▶️ Dinle'; }
     recBtn.addEventListener('click', () => {
       initAudio(); stopPlayback();
       if (!recording) {
         recording = true; recorded = []; recStart = performance.now();
-        recBtn.classList.add('active'); recBtn.textContent = '⏹️ Durdur';
+        recBtn.classList.add('active'); recBtn.textContent = '⏹️ Durdur'; moreBtn.textContent = '🔴 Kayıt';
       } else {
-        recording = false; recBtn.classList.remove('active'); recBtn.textContent = '🔴 Kaydet';
+        recording = false; recBtn.classList.remove('active'); recBtn.textContent = '🔴 Kaydet'; moreBtn.textContent = '⚙️ Diğer';
       }
     });
     playBtn.addEventListener('click', () => {
@@ -219,10 +274,14 @@
       if (playTimers.length) { stopPlayback(); return; }
       if (recording) recBtn.click();
       if (!recorded.length) return;
+      if (!fullSet && recorded.some((ev) => !simpleIds.includes(ev.id))) setFullSet(true);
       playBtn.textContent = '⏹️ Durdur';
       recorded.forEach((ev) => playTimers.push(setTimeout(() => {
         const d = DRUMS.find((x) => x.id === ev.id);
-        if (d) triggerDrum(d);
+        if (d) {
+          if (!fullSet && !simpleIds.includes(d.id)) setFullSet(true);
+          triggerDrum(d);
+        }
       }, ev.t)));
       playTimers.push(setTimeout(stopPlayback, recorded[recorded.length - 1].t + 900));
     });
@@ -232,8 +291,9 @@
       e.preventDefault();
       const mx = e.clientX, my = e.clientY;
       // Önce üstteki elemanları kontrol et
-      for (let i = DRUMS.length - 1; i >= 0; i--) {
-        const d = DRUMS[i];
+      const visibleDrums = fullSet ? DRUMS : simpleDrums;
+      for (let i = visibleDrums.length - 1; i >= 0; i--) {
+        const d = visibleDrums[i];
         const g = getGeom(d);
         if (Math.hypot(mx - g.x, my - g.y) <= g.r * 1.12) {
           if (recording) recorded.push({ id: d.id, t: performance.now() - recStart });
@@ -261,7 +321,7 @@
         beatInterval = setInterval(() => {
           const step = PATTERN[beatStep++ % PATTERN.length];
           step.forEach((id) => {
-            const d = DRUMS.find((x) => x.id === id);
+            const d = DRUMS.find((x) => x.id === (!fullSet && id === 'crash' ? 'hihat' : id));
             if (d) triggerDrum(d);
           });
         }, 290);
@@ -382,14 +442,15 @@
 
       // Krom sehpa boruları
       ctx.strokeStyle = '#6c757d'; ctx.lineWidth = 6;
-      const gCrash = getGeom(DRUMS[0]), gRide = getGeom(DRUMS[1]), gHH = getGeom(DRUMS[2]);
-      [[gCrash.x, gCrash.y, gCrash.x, H], [gRide.x, gRide.y, gRide.x, H], [gHH.x, gHH.y, gHH.x, H]].forEach(([x1, y1, x2, y2]) => {
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      const visibleDrums = fullSet ? DRUMS : simpleDrums;
+      visibleDrums.filter((d) => d.kind === 'cymbal').forEach((d) => {
+        const g = getGeom(d);
+        ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(g.x, H); ctx.stroke();
       });
 
       // Davulları çiz
-      DRUMS.forEach((d) => {
-        hits[d.id] = Math.max(0, hits[d.id] - dt * 4.5);
+      DRUMS.forEach((d) => { hits[d.id] = Math.max(0, hits[d.id] - dt * 2.8); });
+      visibleDrums.forEach((d) => {
         const g = getGeom(d);
         if (d.kind === 'cymbal') drawCymbal(d, g, hits[d.id], t);
         else drawDrum(d, g, hits[d.id]);
@@ -399,10 +460,10 @@
       for (let i = ripples.length - 1; i >= 0; i--) {
         const rp = ripples[i]; rp.life -= dt;
         if (rp.life <= 0) { ripples.splice(i, 1); continue; }
-        const prog = 1 - rp.life / 0.42;
+        const prog = 1 - rp.life / 0.65;
         ctx.strokeStyle = rp.col;
-        ctx.globalAlpha = rp.life / 0.42;
-        ctx.lineWidth = 4;
+        ctx.globalAlpha = rp.life / 0.65;
+        ctx.lineWidth = 7;
         ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r + (rp.maxR - rp.r) * prog, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.globalAlpha = 1;

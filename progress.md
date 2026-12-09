@@ -7,3 +7,4 @@
 - Araba Yıkama: Tamamlanan araçtan sonra sıradaki araca geçiş eklendi; traktör, motosiklet, ambulans ve bisiklet mevcut polis, itfaiye ve diğer araçlara katıldı.
 - Büyük Eşleştirme: Doğru yerleştirmeye kutlama, yanlış yere sürüklemeye nazik mesaj ve doğru yuvada geçici görsel ipucu eklendi; sürükleme korunuyor.
 - Araba Yıkama: Tamamlanma ekranındaki sonraki araç düğmesi aracı kapatmaması için alt bölüme taşındı.
+- Bateri Stüdyosu: Başlangıç dört büyük parçaya sadeleştirildi, tam sete geçiş korundu; sesler yumuşatıldı, vuruş tepkileri belirginleştirildi ve kayıt araçları açılır alana taşındı.
