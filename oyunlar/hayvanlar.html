@@ -26,7 +26,7 @@
     }
     .top-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
     .btn {
-      width: 50px; height: 50px; border-radius: 50%; border: 4px solid #fff;
+      width: 56px; height: 56px; border-radius: 50%; border: 4px solid #fff;
       font-size: 24px; display: flex; align-items: center; justify-content: center;
       text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px rgba(0,40,20,0.28);
       transition: transform 0.12s ease; flex: 0 0 auto;
@@ -47,7 +47,7 @@
     }
     .grid {
       width: 100%; display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: clamp(10px, 2.5vw, 16px);
     }
     .card {
@@ -56,6 +56,7 @@
       background: #1b4332;
       box-shadow: 0 12px 24px rgba(0,40,20,0.3);
       transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+      border-style: solid; padding: 0; width: 100%; appearance: none;
     }
     .card:active { transform: scale(0.93); }
     .card img {
@@ -121,7 +122,7 @@
     .sb-close { background: linear-gradient(180deg, #ff6b6b, #e03131); padding: 10px 18px; }
 
     @media (orientation: landscape) and (max-height: 520px) {
-      .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
       .card { border-width: 3px; border-radius: 16px; }
       .card-name { font-size: 13px; }
       .card-sound { display: none; }
@@ -134,8 +135,8 @@
     <div class="top-bar">
       <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
       <div class="top-actions">
-        <button class="btn pill-btn shuffle-btn" id="btn-shuffle" type="button">🎲 Yeni Hayvanlar</button>
-        <button class="btn pill-btn quiz-btn" id="btn-quiz" type="button">❓ Bilmece</button>
+        <button class="btn pill-btn shuffle-btn" id="btn-shuffle" type="button">🐾 Daha Fazla</button>
+        <button class="btn pill-btn quiz-btn" id="btn-quiz" type="button" aria-pressed="false">❓ Bilmece</button>
       </div>
     </div>
     <div class="banner" id="banner">🐾 Hayvana dokun, büyük gör ve gerçek sesini dinle!</div>
@@ -189,7 +190,15 @@
       if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
       if (activeAudio) { try { activeAudio.pause(); activeAudio.currentTime = 0; } catch (e) {} }
       const cl = audios[a.id].cloneNode(); cl.volume = 0.95; activeAudio = cl;
-      cl.play().catch(() => {});
+      cl.play().catch(() => {
+        if ('speechSynthesis' in window) {
+          speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(a.name);
+          utterance.lang = 'tr-TR';
+          utterance.rate = 0.82;
+          speechSynthesis.speak(utterance);
+        }
+      });
       if (a.maxMs) {
         stopTimer = setTimeout(() => { if (activeAudio === cl) { try { cl.pause(); } catch (e) {} } }, a.maxMs);
       }
@@ -209,27 +218,9 @@
       });
     }
 
-    // Her girişte (veya "Yeni Hayvanlar" butonuna basınca) 15 hayvandan farklı 9 hayvan seç!
-    function pickRandomAnimals() {
-      let lastIds = [];
-      try { lastIds = JSON.parse(localStorage.getItem('royan_last_animals') || '[]'); } catch (e) {}
-      const fresh = ALL_ANIMALS.filter((a) => !lastIds.includes(a.id));
-      const rest  = ALL_ANIMALS.filter((a) =>  lastIds.includes(a.id));
-      const shuffle = (arr) => {
-        const copy = arr.slice();
-        for (let i = copy.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          const tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
-        }
-        return copy;
-      };
-      // Önceki girişte olmayan tüm hayvanları öne al, toplamı 9'a tamamla, sonra hepsini karıştır
-      const chosen = shuffle(shuffle(fresh).concat(shuffle(rest)).slice(0, 9));
-      try { localStorage.setItem('royan_last_animals', JSON.stringify(chosen.map((a) => a.id))); } catch (e) {}
-      return chosen;
-    }
-
-    let ANIMALS = pickRandomAnimals();
+    const TODDLER_IDS = ['cow', 'horse', 'sheep', 'chicken', 'cat', 'dog'];
+    let ANIMALS = ALL_ANIMALS.filter((a) => TODDLER_IDS.includes(a.id));
+    let expanded = false;
 
     const spotlight = document.getElementById('spotlight');
     const spotFrame = document.getElementById('spot-frame');
@@ -272,6 +263,7 @@
     quizBtn.addEventListener('click', () => {
       quizMode = !quizMode;
       quizBtn.classList.toggle('active', quizMode);
+      quizBtn.setAttribute('aria-pressed', quizMode ? 'true' : 'false');
       quizBtn.textContent = quizMode ? '🔊 Dinle' : '❓ Bilmece';
       if (quizMode) nextQuiz();
       else { quizTarget = null; banner.textContent = '🐾 Hayvana dokun, büyük gör ve gerçek sesini dinle!'; }
@@ -281,8 +273,10 @@
     function renderGrid() {
       grid.innerHTML = '';
       ANIMALS.forEach((a, idx) => {
-        const c = document.createElement('div');
+        const c = document.createElement('button');
         c.className = 'card';
+        c.type = 'button';
+        c.setAttribute('aria-label', a.name + ' hayvanını büyüt ve sesini dinle');
         c.innerHTML = `<img src="${a.img}" alt="${a.name}" loading="eager" /><div class="card-overlay"><div class="card-name">${a.name}</div><div class="card-sound">${a.sound}</div></div>`;
         c.addEventListener('click', () => {
           if (quizMode && quizTarget) {
@@ -294,7 +288,7 @@
               setTimeout(() => { spotlight.classList.remove('open'); if (quizMode) nextQuiz(); }, 2000);
             } else {
               playSound(a);
-              banner.textContent = 'Bu ' + a.name + '! Tekrar dene: ' + quizTarget.sound;
+              banner.textContent = 'Bu ' + a.name + '! İstersen ' + quizTarget.name + ' hayvanını bul!';
             }
           } else {
             openSpotlight(idx);
@@ -305,10 +299,16 @@
     }
 
     document.getElementById('btn-shuffle').addEventListener('click', () => {
-      ANIMALS = pickRandomAnimals();
+      expanded = !expanded;
+      ANIMALS = expanded ? ALL_ANIMALS : ALL_ANIMALS.filter((a) => TODDLER_IDS.includes(a.id));
+      document.getElementById('btn-shuffle').textContent = expanded ? '🏠 Küçük Set' : '🐾 Daha Fazla';
       renderGrid();
       if (quizMode) nextQuiz();
-      else banner.textContent = '🎲 Yeni hayvanlar geldi! Birine dokun!';
+      else banner.textContent = expanded ? '🐾 Tüm hayvanlar açık! Birine dokun!' : '🐾 Küçük hayvan seti açık! Birine dokun!';
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') spotlight.classList.remove('open');
     });
 
     renderGrid();
