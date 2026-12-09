@@ -42,7 +42,7 @@
   <canvas id="c"></canvas>
   <div class="hud">
     <a class="btn home-btn" href="../index.html" aria-label="Ana Sayfa">🏠</a>
-    <div class="level-pill" id="level-title">🧩 Parçaları Yerine Koy!</div>
+    <div class="level-pill" id="level-title" aria-live="polite">🧩 Parçaları Yerine Koy!</div>
     <button class="btn next-btn" id="btn-next" aria-label="Sonraki Bulmaca">🔀</button>
   </div>
 
@@ -64,6 +64,8 @@
     let round = 0;
     let slots = [], pieces = [], confetti = [];
     let dragging = null, dragOffX = 0, dragOffY = 0;
+    let feedbackTimer = 0, hintSlotId = null;
+    const levelTitle = document.getElementById('level-title');
 
     let audioCtx = null;
     function initAudio() {
@@ -100,8 +102,10 @@
     }
 
     function layoutBoard() {
+      clearTimeout(feedbackTimer);
+      hintSlotId = null;
       const set = SETS[setIdx];
-      document.getElementById('level-title').textContent = set.title + ' • ' + pieceCount(set) + ' parça';
+      levelTitle.textContent = set.title + ' • ' + pieceCount(set) + ' parça';
       const isLand = W > H;
       const n = pieceCount(set);
       const r = Math.min(isLand ? H * 0.15 : W * 0.145, 74, (W - 48) / (2.1 * (n - 1) + 2));
@@ -150,6 +154,17 @@
       }
     }
 
+    function showFeedback(message, target) {
+      clearTimeout(feedbackTimer);
+      hintSlotId = target ? target.id : null;
+      levelTitle.textContent = message;
+      feedbackTimer = setTimeout(() => {
+        hintSlotId = null;
+        const set = SETS[setIdx];
+        levelTitle.textContent = set.title + ' • ' + pieceCount(set) + ' parça';
+      }, 1400);
+    }
+
     canvas.addEventListener('pointerdown', (e) => {
       e.preventDefault(); initAudio();
       const mx = e.clientX, my = e.clientY;
@@ -173,21 +188,26 @@
       dragging.y = e.clientY + dragOffY;
     }, { passive: false });
 
-    function releasePiece() {
+    function releasePiece(e) {
       if (!dragging) return;
       const p = dragging; dragging = null;
       const target = slots.find((s) => s.id === p.id);
       if (target && Math.hypot(p.x - target.x, p.y - target.y) < p.r * 1.55) {
         p.x = target.x; p.y = target.y; p.locked = true; target.filled = true;
+        showFeedback('🌟 Harika!', null);
         playWoodClick(680);
         spawnBurst(target.x, target.y, 18);
         if (slots.every((s) => s.filled)) {
+          showFeedback('🎉 Hepsini yaptın!', null);
           playVictory();
           spawnBurst(W * 0.5, H * 0.4, 48);
           if (window.Ortak) Ortak.star(1);
           setTimeout(() => { setIdx = (setIdx + 1) % SETS.length; round++; layoutBoard(); }, 1800);
         }
       } else {
+        if (e.type !== 'pointercancel' && Math.hypot(p.x - p.homeX, p.y - p.homeY) > p.r * 0.3) {
+          showFeedback('👀 Bir daha dene!', target);
+        }
         playWoodClick(220);
       }
     }
@@ -221,6 +241,12 @@
       // Oyuk Yuvalar (Gölge eşleştirme)
       slots.forEach((s) => {
         ctx.save();
+        if (!s.filled && s.id === hintSlotId) {
+          ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 6;
+          ctx.shadowColor = '#fff3bf'; ctx.shadowBlur = 16;
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 1.2, 0, Math.PI * 2); ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
         ctx.fillStyle = s.filled ? 'rgba(255,255,255,0.2)' : 'rgba(92, 50, 14, 0.35)';
         ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 1.04, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = 'rgba(255,245,220,0.6)'; ctx.lineWidth = 4; ctx.setLineDash([8, 6]); ctx.stroke();
