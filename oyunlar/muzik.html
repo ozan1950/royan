@@ -43,7 +43,7 @@
       flex: 1; display: flex; align-items: center; justify-content: center;
       gap: clamp(6px, 1.8vw, 14px);
       padding: 16px 4px;
-      max-width: 1040px; width: 100%; margin: 0 auto;
+      max-width: 1040px; width: 100%; min-height: 0; margin: 0 auto;
     }
     .key {
       flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
@@ -59,6 +59,17 @@
       box-shadow: 0 5px 12px rgba(0,0,0,0.3); touch-action: manipulation;
     }
     .tool-btn.on { background: linear-gradient(180deg, #ff8787, #e03131); color: #fff; }
+    .extra-tools { display: flex; justify-content: center; gap: 10px; }
+    .extra-tools[hidden], .song-panel[hidden] { display: none; }
+    .song-panel {
+      display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+      gap: 6px; padding: 6px 0;
+    }
+    .song-panel .tool-btn { font-size: 14px; padding: 7px 12px; }
+    .song-panel .tool-btn[disabled] { opacity: 0.5; }
+    .song-status {
+      width: 100%; color: #fff; font-weight: 800; font-size: 14px; text-align: center;
+    }
     .key.hint { animation: hintPulse 0.8s ease-in-out infinite; z-index: 2; }
     @keyframes hintPulse { 0%,100% { box-shadow: 0 12px 0 rgba(0,0,0,0.32), 0 0 0 0 rgba(255,255,255,0.0); } 50% { box-shadow: 0 12px 0 rgba(0,0,0,0.32), 0 0 36px 10px rgba(255,255,255,0.95); } }
     .key.hit {
@@ -75,6 +86,22 @@
       font-size: clamp(16px, 4vw, 26px); font-weight: 900; color: #fff;
       text-shadow: 0 2px 5px rgba(0,0,0,0.35);
     }
+    @media (max-width: 600px) and (orientation: portrait) {
+      .stage { padding-left: 10px; padding-right: 10px; }
+      .title { font-size: 15px; text-align: center; }
+      .inst-btn { padding: 0 10px; font-size: 13px; }
+      .keys-wrap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .key { width: 100%; height: 100% !important; min-height: 0; }
+    }
+    @media (max-height: 450px) {
+      .stage { padding-top: 6px; padding-bottom: 8px; }
+      .btn { height: 44px; }
+      .home-btn { width: 44px; }
+      .tools { padding-top: 2px; }
+      .song-panel { padding: 2px 0; }
+      .song-panel .tool-btn { font-size: 12px; padding: 4px 8px; }
+      .keys-wrap { padding: 8px 4px; }
+    }
   </style>
 </head>
 <body>
@@ -86,9 +113,20 @@
       <button class="btn inst-btn" id="btn-inst" type="button">🎹 Ksilofon</button>
     </div>
     <div class="tools">
-      <button class="tool-btn" id="btn-rec" type="button">🔴 Kaydet</button>
-      <button class="tool-btn" id="btn-play" type="button">▶️ Dinle</button>
-      <button class="tool-btn" id="btn-song" type="button">🎶 Şarkı</button>
+      <button class="tool-btn" id="btn-song" type="button" aria-expanded="false" aria-controls="song-panel">🎶 Şarkı</button>
+      <button class="tool-btn" id="btn-more" type="button" aria-expanded="false" aria-controls="extra-tools">⚙️ Diğer</button>
+      <div class="extra-tools" id="extra-tools" hidden>
+        <button class="tool-btn" id="btn-rec" type="button">🔴 Kaydet</button>
+        <button class="tool-btn" id="btn-play" type="button">▶️ Dinle</button>
+      </div>
+    </div>
+    <div class="song-panel" id="song-panel" hidden>
+      <button class="tool-btn song-choice" type="button" data-song="0">☀️ Güneş</button>
+      <button class="tool-btn song-choice" type="button" data-song="1">🦋 Kelebek</button>
+      <button class="tool-btn song-choice" type="button" data-song="2">🌈 Gökkuşağı</button>
+      <button class="tool-btn song-choice" type="button" data-song="3">⭐ Yıldız</button>
+      <button class="tool-btn" id="btn-preview" type="button" disabled>▶️ Dinle</button>
+      <div class="song-status" id="song-status" aria-live="polite">Bir şarkı seç!</div>
     </div>
     <div class="keys-wrap" id="keys"></div>
   </div>
@@ -125,9 +163,9 @@
         o1.frequency.setValueAtTime(freq * 2, now);
         o2.frequency.setValueAtTime(freq * 6, now);
         g1.gain.setValueAtTime(0.001, now);
-        g1.gain.linearRampToValueAtTime(0.32, now + 0.006);
+        g1.gain.linearRampToValueAtTime(0.18, now + 0.006);
         g1.gain.exponentialRampToValueAtTime(0.0008, now + 0.85);
-        g2.gain.setValueAtTime(0.14, now);
+        g2.gain.setValueAtTime(0.08, now);
         g2.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
         o1.connect(g1); g1.connect(audioCtx.destination);
         o2.connect(g2); g2.connect(audioCtx.destination);
@@ -141,7 +179,7 @@
         filter.frequency.exponentialRampToValueAtTime(freq * 2.2, now + 1.1);
         const master = audioCtx.createGain();
         master.gain.setValueAtTime(0.001, now);
-        master.gain.linearRampToValueAtTime(0.28, now + 0.012);
+        master.gain.linearRampToValueAtTime(0.16, now + 0.012);
         master.gain.exponentialRampToValueAtTime(0.0008, now + 1.45);
         filter.connect(master); master.connect(audioCtx.destination);
         [1, 2, 3, 4].forEach((h, i) => {
@@ -180,16 +218,25 @@
     const keysEl = document.getElementById('keys');
     const keyEls = [];
     let recording = false, recStart = 0, recorded = [], playTimers = [];
-    // Parlak Yıldız: DO DO SOL SOL LA LA SOL, FA FA Mİ Mİ RE RE DO
-    const SONG = [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0];
+    const SONGS = [
+      { name: 'Güneş', notes: [0, 1, 2, 0] },
+      { name: 'Kelebek', notes: [2, 1, 0, 1] },
+      { name: 'Gökkuşağı', notes: [0, 2, 1, 2] },
+      { name: 'Yıldız', notes: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0] }
+    ];
+    let activeSong = null, demoTimers = [];
     let songPos = -1;
     const recBtn = document.getElementById('btn-rec');
     const playBtn = document.getElementById('btn-play');
     const songBtn = document.getElementById('btn-song');
+    const songPanel = document.getElementById('song-panel');
+    const songStatus = document.getElementById('song-status');
+    const previewBtn = document.getElementById('btn-preview');
+    const songChoices = document.querySelectorAll('.song-choice');
 
     function showHint() {
       keyEls.forEach((k) => k.classList.remove('hint'));
-      if (songPos >= 0 && songPos < SONG.length) keyEls[SONG[songPos]].classList.add('hint');
+      if (activeSong && songPos >= 0 && songPos < activeSong.notes.length) keyEls[activeSong.notes[songPos]].classList.add('hint');
     }
     function trigger(i) {
       const n = NOTES[i], k = keyEls[i];
@@ -200,20 +247,28 @@
       emitNoteFX(r.left + r.width * 0.5, r.top + r.height * 0.35, n.hex);
     }
     function onKeyPress(i) {
+      stopDemo();
       if (recording) recorded.push({ i, t: performance.now() - recStart });
       trigger(i);
-      if (songPos >= 0 && i === SONG[songPos]) {
+      if (activeSong && songPos >= 0 && i === activeSong.notes[songPos]) {
         songPos++;
-        if (songPos >= SONG.length) {
-          songPos = -1; songBtn.classList.remove('on');
+        if (songPos >= activeSong.notes.length) {
+          songPos = -1;
+          songStatus.textContent = '🎉 Harika! ' + activeSong.name + ' tamamlandı!';
           if (window.Ortak) Ortak.star(1);
         }
         showHint();
       }
     }
     function stopPlayback() { playTimers.forEach(clearTimeout); playTimers = []; playBtn.textContent = '▶️ Dinle'; }
+    function stopDemo() {
+      demoTimers.forEach(clearTimeout);
+      demoTimers = [];
+      previewBtn.textContent = '▶️ Dinle';
+    }
 
     recBtn.addEventListener('click', () => {
+      stopDemo();
       stopPlayback();
       if (!recording) {
         recording = true; recorded = []; recStart = performance.now();
@@ -223,6 +278,7 @@
       }
     });
     playBtn.addEventListener('click', () => {
+      stopDemo();
       if (playTimers.length) { stopPlayback(); return; }
       if (recording) recBtn.click();
       if (!recorded.length) return;
@@ -232,14 +288,48 @@
       playTimers.push(setTimeout(stopPlayback, end));
     });
     songBtn.addEventListener('click', () => {
-      if (songPos >= 0) { songPos = -1; songBtn.classList.remove('on'); }
-      else { songPos = 0; songBtn.classList.add('on'); }
+      songPanel.hidden = !songPanel.hidden;
+      songBtn.setAttribute('aria-expanded', String(!songPanel.hidden));
+      songBtn.classList.toggle('on', !songPanel.hidden);
+      if (songPanel.hidden) {
+        stopDemo();
+        songPos = -1;
+        activeSong = null;
+        previewBtn.disabled = true;
+        songChoices.forEach((b) => b.classList.remove('on'));
+        songStatus.textContent = 'Bir şarkı seç!';
+      }
       showHint();
+    });
+    document.getElementById('btn-more').addEventListener('click', (e) => {
+      const tools = document.getElementById('extra-tools');
+      tools.hidden = !tools.hidden;
+      e.currentTarget.setAttribute('aria-expanded', String(!tools.hidden));
+    });
+    songChoices.forEach((b) => b.addEventListener('click', () => {
+      stopDemo();
+      stopPlayback();
+      activeSong = SONGS[Number(b.dataset.song)];
+      songPos = 0;
+      songChoices.forEach((choice) => choice.classList.toggle('on', choice === b));
+      songStatus.textContent = activeSong.name + ': Parlayan tuşa dokun!';
+      previewBtn.disabled = false;
+      showHint();
+    }));
+    previewBtn.addEventListener('click', () => {
+      if (!activeSong) return;
+      if (demoTimers.length) { stopDemo(); return; }
+      stopPlayback();
+      previewBtn.textContent = '⏹️ Durdur';
+      activeSong.notes.forEach((note, i) => demoTimers.push(setTimeout(() => trigger(note), i * 550)));
+      demoTimers.push(setTimeout(stopDemo, activeSong.notes.length * 550));
     });
 
     NOTES.forEach((n, idx) => {
-      const k = document.createElement('div');
+      const k = document.createElement('button');
       k.className = 'key';
+      k.type = 'button';
+      k.setAttribute('aria-label', idx === 7 ? 'İnce do' : n.lbl);
       k.style.background = n.col;
       k.style.height = n.h + '%';
       k.innerHTML = `<div class="screw"></div><div class="note-lbl">${n.lbl}</div><div class="screw"></div>`;
@@ -247,6 +337,9 @@
         e.preventDefault();
         onKeyPress(idx);
       }, { passive: false });
+      k.addEventListener('click', (e) => {
+        if (e.detail === 0) onKeyPress(idx);
+      });
       keyEls.push(k);
       keysEl.appendChild(k);
     });

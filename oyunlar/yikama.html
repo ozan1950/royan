@@ -114,7 +114,7 @@
 
   <div id="next-banner">
     <h2 id="next-title">✨ Pırıl Pırıl Oldu! ✨</h2>
-    <button id="next-btn" type="button">🔄 TEKRAR YIKA</button>
+    <button id="next-btn" type="button">🚗 SONRAKİ ARAÇ</button>
   </div>
 
   <div class="tools-bar">
@@ -152,9 +152,13 @@
 
     const VEHICLES = [
       { id: 'sport',  name: 'Kırmızı Spor Araba', main: '#ef4444', dark: '#991b1b', hi: '#fca5a5', kind: 'sport' },
-      { id: 'bus',    name: 'Sarı Okul Otobüsü',  main: '#facc15', dark: '#b45309', hi: '#fef08a', kind: 'bus' },
+      { id: 'tractor', name: 'Traktör', main: '#16a34a', dark: '#166534', hi: '#86efac', kind: 'tractor' },
+      { id: 'motorcycle', name: 'Motosiklet', main: '#ef4444', dark: '#991b1b', hi: '#fca5a5', kind: 'motorcycle' },
       { id: 'police', name: 'Polis Arabası',      main: '#1d4ed8', dark: '#1e3a8a', hi: '#93c5fd', kind: 'police' },
-      { id: 'fire',   name: 'İtfaiye Kamyonu',    main: '#dc2626', dark: '#7f1d1d', hi: '#f87171', kind: 'fire' }
+      { id: 'ambulance', name: 'Ambulans', main: '#f8fafc', dark: '#94a3b8', hi: '#ffffff', kind: 'ambulance' },
+      { id: 'bicycle', name: 'Bisiklet', main: '#0284c7', dark: '#075985', hi: '#7dd3fc', kind: 'bicycle' },
+      { id: 'fire',   name: 'İtfaiye Kamyonu',    main: '#dc2626', dark: '#7f1d1d', hi: '#f87171', kind: 'fire' },
+      { id: 'bus',    name: 'Sarı Okul Otobüsü',  main: '#facc15', dark: '#b45309', hi: '#fef08a', kind: 'bus' }
     ];
     let vehIdx = 0;
     let tool = 'sponge';
@@ -253,7 +257,55 @@
       c.strokeStyle = 'rgba(0,0,0,0.22)';
       c.lineWidth = 4;
 
-      if (v.kind === 'bus') {
+      if (v.kind === 'tractor') {
+        roundRect(c, 150, 145, 210, 170, 20); c.fill(); c.stroke();
+        roundRect(c, 330, 210, 300, 112, 22); c.fill(); c.stroke();
+        drawWindow(c, 180, 160, 150, 85, 10);
+        c.fillStyle = '#334155'; roundRect(c, 408, 133, 22, 82, 6); c.fill();
+        c.fillStyle = '#fef08a'; roundRect(c, 603, 229, 30, 25, 8); c.fill();
+        c.strokeStyle = '#166534'; c.lineWidth = 5;
+        for (let x = 485; x <= 575; x += 22) {
+          c.beginPath(); c.moveTo(x, 245); c.lineTo(x, 285); c.stroke();
+        }
+        drawWheel(c, 200, 320, 82);
+        drawWheel(c, 555, 350, 52);
+        c.restore();
+        return;
+      } else if (v.kind === 'bicycle' || v.kind === 'motorcycle') {
+        if (v.kind === 'bicycle') {
+          drawBicycleWheel(c, 204, 320, 70);
+          drawBicycleWheel(c, 558, 320, 70);
+        } else {
+          drawWheel(c, 204, 320, 70);
+          drawWheel(c, 558, 320, 70);
+        }
+        c.strokeStyle = v.main; c.lineWidth = v.kind === 'bicycle' ? 16 : 22;
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        c.beginPath(); c.moveTo(204, 320); c.lineTo(310, 215); c.lineTo(392, 320);
+        c.lineTo(204, 320); c.moveTo(310, 215); c.lineTo(495, 220);
+        c.lineTo(392, 320); c.moveTo(495, 220); c.lineTo(558, 320); c.stroke();
+        c.strokeStyle = '#334155'; c.lineWidth = 12;
+        c.beginPath(); c.moveTo(310, 215); c.lineTo(300, 180); c.moveTo(495, 220);
+        c.lineTo(480, 165); c.lineTo(515, 155); c.stroke();
+        c.fillStyle = '#1e293b'; roundRect(c, 265, 172, 80, 16, 8); c.fill();
+        if (v.kind === 'motorcycle') {
+          c.fillStyle = bodyG; roundRect(c, 318, 220, 150, 66, 24); c.fill();
+          c.fillStyle = '#cbd5e1'; roundRect(c, 310, 278, 115, 35, 12); c.fill();
+          c.fillStyle = '#fef08a'; c.beginPath(); c.arc(510, 185, 15, 0, Math.PI * 2); c.fill();
+        } else {
+          c.fillStyle = '#475569'; c.beginPath(); c.arc(392, 320, 16, 0, Math.PI * 2); c.fill();
+          c.fillRect(375, 331, 50, 8);
+        }
+        c.restore();
+        return;
+      } else if (v.kind === 'ambulance') {
+        roundRect(c, 82, 125, 410, 203, 22); c.fill(); c.stroke();
+        roundRect(c, 480, 160, 195, 168, 26); c.fill(); c.stroke();
+        drawWindow(c, 525, 175, 118, 64, 12);
+        c.fillStyle = '#ef4444'; c.fillRect(90, 270, 572, 18);
+        c.fillRect(255, 160, 34, 96); c.fillRect(224, 191, 96, 34);
+        c.fillStyle = '#3b82f6'; roundRect(c, 535, 138, 50, 22, 8); c.fill();
+      } else if (v.kind === 'bus') {
         roundRect(c, 85, 118, 590, 210, 32); c.fill(); c.stroke();
         // Siyah okul otobüsü şeridi
         c.fillStyle = '#1e293b'; c.fillRect(88, 232, 584, 22);
@@ -372,6 +424,19 @@
       c.fillStyle = '#e2e8f0'; c.beginPath(); c.arc(cx, cy, r * 0.16, 0, Math.PI * 2); c.fill();
       c.restore();
     }
+    function drawBicycleWheel(c, cx, cy, r) {
+      c.save();
+      c.strokeStyle = '#1e293b'; c.lineWidth = 12;
+      c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = '#94a3b8'; c.lineWidth = 3;
+      c.beginPath(); c.arc(cx, cy, r - 8, 0, Math.PI * 2); c.stroke();
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6;
+        c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * (r - 8), cy + Math.sin(a) * (r - 8)); c.stroke();
+      }
+      c.fillStyle = '#475569'; c.beginPath(); c.arc(cx, cy, 7, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
 
     // Gerçekçi Çamur Lekeleri Üret (Sadece aracın üstüne maskeli!)
     function applyMud() {
@@ -435,7 +500,7 @@
     nextBtn.addEventListener('click', () => {
       getAC();
       if (stage === stages.length - 1) {
-        loadVehicle(0);
+        loadVehicle(vehIdx + 1);
       } else {
         stage++;
         waitingForNext = false;
@@ -478,8 +543,8 @@
         wetCtx.clearRect(0, 0, VW, VH);
         progEl.style.width = '100%';
         infoEl.textContent = '🎉 ' + VEHICLES[vehIdx].name + ' PIRIL PIRIL!';
-        nextTitle.textContent = '✨ Pırıl Pırıl Oldu! ✨';
-        nextBtn.textContent = '🔄 TEKRAR YIKA';
+        nextTitle.textContent = '✨ ' + VEHICLES[vehIdx].name + ' pırıl pırıl!';
+        nextBtn.textContent = '🚗 SONRAKİ ARAÇ';
         playWinFanfare();
         if (window.Ortak) Ortak.star(1);
         for (let i = 0; i < 36; i++) {
