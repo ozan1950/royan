@@ -8,3 +8,4 @@
 - Büyük Eşleştirme: Doğru yerleştirmeye kutlama, yanlış yere sürüklemeye nazik mesaj ve doğru yuvada geçici görsel ipucu eklendi; sürükleme korunuyor.
 - Araba Yıkama: Tamamlanma ekranındaki sonraki araç düğmesi aracı kapatmaması için alt bölüme taşındı.
 - Bateri Stüdyosu: Başlangıç dört büyük parçaya sadeleştirildi, tam sete geçiş korundu; sesler yumuşatıldı, vuruş tepkileri belirginleştirildi ve kayıt araçları açılır alana taşındı.
+- Kepçe & Kum: Kum ve kamyon hedefleri kolaylaştırıldı, görsel yönlendirme ve kamyon dolunca kutlama eklendi; kepçe kolu, kamyon hareketi ve malzeme boşaltma animasyonları iyileştirildi.
