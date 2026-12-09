@@ -42,6 +42,14 @@
       height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #4ade80, #facc15);
       border-radius: 999px; transition: width 0.18s ease;
     }
+    .step-guide {
+      display: flex; align-items: center; gap: 5px; margin-top: 3px;
+      background: rgba(255,255,255,0.92); border-radius: 999px; padding: 3px 8px;
+      font-size: clamp(16px, 4vw, 20px); letter-spacing: 2px;
+    }
+    .step-guide span { opacity: 0.35; }
+    .step-guide span.done { opacity: 1; }
+    .mud-btn, .car-btn { display: none; }
     .tools-bar {
       position: fixed; bottom: max(12px, env(safe-area-inset-bottom, 12px)); left: 0; right: 0; z-index: 20;
       display: flex; justify-content: center; gap: clamp(8px, 2.5vw, 16px); padding: 0 10px; pointer-events: none;
@@ -49,6 +57,7 @@
     .tool-btn {
       pointer-events: auto; border: 5px solid #fff; border-radius: 26px;
       padding: 10px 18px; min-width: 88px;
+      min-height: 78px;
       display: flex; flex-direction: column; align-items: center; gap: 3px;
       color: #fff; font-weight: 900; font-size: clamp(12px, 3vw, 15px); cursor: pointer;
       box-shadow: 0 8px 0 rgba(0,0,0,0.2), 0 12px 22px rgba(0,0,0,0.24);
@@ -97,6 +106,11 @@
     <div class="status-wrap">
       <div class="info-pill" id="info">🧽 Süngerle çamurları köpükle!</div>
       <div class="prog-bar"><div class="prog-fill" id="prog"></div></div>
+      <div class="step-guide" id="step-guide" aria-label="Yıkama aşamaları">
+        <span class="done" id="step-sponge">🧽</span>
+        <span id="step-water">🚿</span>
+        <span id="step-towel">✨</span>
+      </div>
     </div>
     <button class="btn mud-btn" id="btn-mud" title="Tekrar Çamurla">💩</button>
     <button class="btn car-btn" id="btn-car" title="Araç Değiştir">🚗</button>
@@ -104,7 +118,7 @@
 
   <div id="next-banner">
     <h2>✨ Pırıl Pırıl Oldu! ✨</h2>
-    <button id="next-btn" type="button">🚗 SONRAKİ ARABA</button>
+    <button id="next-btn" type="button">🔄 TEKRAR YIKA</button>
   </div>
 
   <div class="tools-bar">
@@ -121,6 +135,9 @@
     const infoEl = document.getElementById('info');
     const progEl = document.getElementById('prog');
     const nextBanner = document.getElementById('next-banner');
+    const stepSponge = document.getElementById('step-sponge');
+    const stepWater = document.getElementById('step-water');
+    const stepTowel = document.getElementById('step-towel');
 
     // Offscreen katmanlar (Araç Maskesi + Çamur + Köpük + Islaklık)
     const VW = 760, VH = 440;
@@ -240,6 +257,11 @@
         c.fillStyle = '#1e293b'; c.fillRect(88, 232, 584, 22);
         // Parlak camlar
         for (let i = 0; i < 5; i++) drawWindow(c, 118 + i * 106, 144, 86, 72, 12);
+        c.fillStyle = '#fef08a'; roundRect(c, 626, 144, 38, 72, 12); c.fill();
+        c.fillStyle = '#e2e8f0'; roundRect(c, 112, 258, 54, 5, 3); c.fill();
+        c.fillStyle = '#0f172a'; roundRect(c, 68, 276, 32, 22, 8); c.fill();
+        c.strokeStyle = '#475569'; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(120, 118); c.lineTo(120, 328); c.moveTo(610, 118); c.lineTo(610, 328); c.stroke();
       } else if (v.kind === 'fire') {
         roundRect(c, 82, 124, 415, 204, 22); c.fill(); c.stroke();
         roundRect(c, 492, 140, 186, 188, 26); c.fill(); c.stroke();
@@ -250,6 +272,10 @@
         drawWindow(c, 535, 158, 118, 72, 14);
         // Tepe lambası
         c.fillStyle = '#38bdf8'; roundRect(c, 558, 116, 48, 24, 10); c.fill();
+        c.fillStyle = '#ef4444'; c.beginPath(); c.arc(670, 260, 16, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#facc15'; c.beginPath(); c.arc(86, 260, 14, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#94a3b8'; c.lineWidth = 5;
+        c.beginPath(); c.moveTo(510, 300); c.lineTo(510, 232); c.moveTo(650, 300); c.lineTo(650, 232); c.stroke();
       } else {
         // Spor & Polis Arabası
         c.beginPath();
@@ -264,6 +290,17 @@
         c.lineTo(104, 330);
         c.quadraticCurveTo(76, 330, 76, 314);
         c.closePath(); c.fill(); c.stroke();
+        c.strokeStyle = 'rgba(15,23,42,0.48)';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(384, 210); c.lineTo(384, 316);
+        c.moveTo(230, 220); c.quadraticCurveTo(260, 300, 250, 316);
+        c.stroke();
+        c.fillStyle = '#334155'; roundRect(c, 402, 232, 38, 9, 5); c.fill();
+        c.fillStyle = '#0f172a'; roundRect(c, 568, 188, 24, 30, 10); c.fill();
+        c.fillStyle = '#38bdf8'; c.beginPath(); c.arc(565, 205, 7, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(112, 278); c.quadraticCurveTo(270, 264, 398, 278); c.stroke();
         if (v.kind === 'police') {
           // Beyaz polis kapıları & tepe çakarı
           c.fillStyle = '#ffffff'; roundRect(c, 250, 214, 248, 104, 10); c.fill();
@@ -314,6 +351,14 @@
       c.save();
       c.fillStyle = '#1e293b'; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
       c.strokeStyle = '#0f172a'; c.lineWidth = 6; c.stroke();
+      c.strokeStyle = '#334155'; c.lineWidth = 3;
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        c.beginPath();
+        c.moveTo(cx + Math.cos(a) * r * 0.82, cy + Math.sin(a) * r * 0.82);
+        c.lineTo(cx + Math.cos(a + 0.09) * r * 0.96, cy + Math.sin(a + 0.09) * r * 0.96);
+        c.stroke();
+      }
       const rimG = c.createRadialGradient(cx - 8, cy - 8, 6, cx, cy, r * 0.62);
       rimG.addColorStop(0, '#f8fafc'); rimG.addColorStop(0.65, '#cbd5e1'); rimG.addColorStop(1, '#64748b');
       c.fillStyle = rimG; c.beginPath(); c.arc(cx, cy, r * 0.6, 0, Math.PI * 2); c.fill();
@@ -373,14 +418,15 @@
         b.classList.toggle('active', b.dataset.tool === t);
         b.classList.remove('suggest');
       });
+      stepSponge.classList.toggle('done', t === 'sponge');
+      stepWater.classList.toggle('done', t === 'water');
+      stepTowel.classList.toggle('done', t === 'towel');
       if (t === 'sponge') infoEl.textContent = '🧽 Süngerle çamurları köpükle!';
       else if (t === 'water') infoEl.textContent = '🚿 Su fıskiyesiyle köpükleri durula!';
       else infoEl.textContent = '✨ Havluyla kurulayıp pırıl pırıl yap!';
     }
     toolBtns.forEach((b) => b.addEventListener('click', () => { getAC(); setTool(b.dataset.tool); }));
-    document.getElementById('btn-mud').addEventListener('click', () => { getAC(); applyMud(); });
-    document.getElementById('btn-car').addEventListener('click', () => { getAC(); loadVehicle(vehIdx + 1); });
-    document.getElementById('next-btn').addEventListener('click', () => { getAC(); loadVehicle(vehIdx + 1); });
+    document.getElementById('next-btn').addEventListener('click', () => { getAC(); loadVehicle(0); });
 
     // Temizlik ölçümü (hafif örnekleme -> 60 FPS!)
     let measureTick = 0;
@@ -408,6 +454,9 @@
       const s3 = (mudPct < 10 && foamPct < 8) ? Math.max(0, Math.min(1, (22 - wetPct) / 18)) : 0;
       cleanPct = Math.round((s1 * 55 + s2 * 30 + s3 * 15));
       progEl.style.width = Math.min(100, cleanPct) + '%';
+      stepSponge.classList.toggle('done', mudPct < 9);
+      stepWater.classList.toggle('done', mudPct < 9 && foamPct < 7);
+      stepTowel.classList.toggle('done', mudPct < 8 && foamPct < 6 && wetPct < 6);
 
       // Akıllı sonraki adım önerisi (parlayan buton)
       toolBtns.forEach((b) => b.classList.remove('suggest'));
