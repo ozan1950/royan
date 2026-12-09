@@ -458,7 +458,7 @@
           if (actionD[i] > 60) actionPx++;
         }
       }
-      const progress = carPx ? Math.min(1, actionPx / carPx / 0.4) : 0;
+      const progress = carPx ? Math.min(1, actionPx / carPx / 0.8) : 0;
       cleanPct = Math.round((stage + progress) / stages.length * 100);
       progEl.style.width = cleanPct + '%';
       if (progress < 1 || waitingForNext) return;
@@ -499,9 +499,10 @@
       const vx = (sx - carRect.x) / carRect.s;
       const vy = (sy - carRect.y) / carRect.s;
       if (vx < -50 || vx > VW + 50 || vy < -50 || vy > VH + 50) return;
+      const radius = tool === 'sponge' ? 54 : tool === 'water' ? 66 : 68;
       actionCtx.fillStyle = '#fff';
       actionCtx.beginPath();
-      actionCtx.arc(vx, vy, 85, 0, Math.PI * 2);
+      actionCtx.arc(vx, vy, radius, 0, Math.PI * 2);
       actionCtx.fill();
       playToolSfx(tool);
 
@@ -509,9 +510,9 @@
         // Çamuru temizle + parlak beyaz köpük bırak
         mudCtx.save();
         mudCtx.globalCompositeOperation = 'destination-out';
-        const g = mudCtx.createRadialGradient(vx, vy, 8, vx, vy, 54);
+        const g = mudCtx.createRadialGradient(vx, vy, 8, vx, vy, radius);
         g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-        mudCtx.fillStyle = g; mudCtx.beginPath(); mudCtx.arc(vx, vy, 54, 0, Math.PI * 2); mudCtx.fill();
+        mudCtx.fillStyle = g; mudCtx.beginPath(); mudCtx.arc(vx, vy, radius, 0, Math.PI * 2); mudCtx.fill();
         mudCtx.restore();
 
         foamCtx.save();
@@ -533,9 +534,9 @@
         [foamCtx, mudCtx].forEach((mCtx) => {
           mCtx.save();
           mCtx.globalCompositeOperation = 'destination-out';
-          const g = mCtx.createRadialGradient(vx, vy, 12, vx, vy, 66);
+          const g = mCtx.createRadialGradient(vx, vy, 12, vx, vy, radius);
           g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-          mCtx.fillStyle = g; mCtx.beginPath(); mCtx.arc(vx, vy, 66, 0, Math.PI * 2); mCtx.fill();
+          mCtx.fillStyle = g; mCtx.beginPath(); mCtx.arc(vx, vy, radius, 0, Math.PI * 2); mCtx.fill();
           mCtx.restore();
         });
         wetCtx.save();
@@ -557,7 +558,7 @@
         [wetCtx, foamCtx].forEach((mCtx) => {
           mCtx.save();
           mCtx.globalCompositeOperation = 'destination-out';
-          mCtx.beginPath(); mCtx.arc(vx, vy, 68, 0, Math.PI * 2); mCtx.fill();
+          mCtx.beginPath(); mCtx.arc(vx, vy, radius, 0, Math.PI * 2); mCtx.fill();
           mCtx.restore();
         });
         if (Math.random() > 0.35) {
